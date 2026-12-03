@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import gsap from 'gsap'
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '../lib/auth'
 import { api, fmtMinutes, fmtYear, img } from '../lib/api'
@@ -257,12 +258,53 @@ function Navbar() {
   )
 }
 
-/** Barra in basso su telefono (sotto md): le voci della navbar sono a portata di pollice. */
+/**
+ * Barra in basso su telefono (sotto md): le voci della navbar sono a portata di pollice.
+ * La "pillola" della voce attiva è un unico elemento che GSAP fa scorrere da una voce all'altra.
+ */
 function TabBar() {
   const { user, watchlist } = useAuth()
+  const { pathname } = useLocation()
+  const barRef = useRef<HTMLDivElement>(null)
+  const pillRef = useRef<HTMLSpanElement>(null)
+  const shown = useRef(false) // la pillola è già visibile? (se no, compare sul posto senza scorrere)
+
+  useLayoutEffect(() => {
+    const bar = barRef.current
+    const pill = pillRef.current
+    if (!bar || !pill) return
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    const place = (animate: boolean) => {
+      const active = bar.querySelector<HTMLElement>('[aria-current="page"]')
+      if (!active) {
+        // pagina senza voce (es. un film): la pillola sparisce
+        gsap.to(pill, { autoAlpha: 0, scale: 0.85, duration: 0.2, overwrite: true })
+        shown.current = false
+        return
+      }
+      const to = { x: active.offsetLeft, width: active.offsetWidth }
+      if (!animate || reduce || !shown.current) {
+        gsap.set(pill, { ...to, scale: 1 })
+        gsap.to(pill, { autoAlpha: 1, duration: reduce ? 0 : 0.25, overwrite: 'auto' })
+      } else {
+        // scivola verso la nuova voce, con un leggero schiacciamento a metà corsa
+        gsap.to(pill, { ...to, autoAlpha: 1, duration: 0.55, ease: 'power3.out', overwrite: 'auto' })
+        gsap.fromTo(pill, { scaleY: 1 }, { scaleY: 0.86, duration: 0.16, ease: 'power1.out', yoyo: true, repeat: 1, overwrite: false })
+      }
+      shown.current = true
+    }
+
+    place(true)
+    // larghezza dello schermo cambiata (rotazione): riposiziono senza animare
+    const ro = new ResizeObserver(() => place(false))
+    ro.observe(bar)
+    return () => ro.disconnect()
+  }, [pathname, user])
+
   const tab = ({ isActive }: { isActive: boolean }) =>
-    `relative flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-bold transition ${
-      isActive ? 'bg-white/10 text-white' : 'text-white/55 active:bg-white/5'
+    `relative z-10 flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-bold transition-colors duration-300 ${
+      isActive ? 'text-white' : 'text-white/55 active:text-white/80'
     }`
   return (
     <nav
@@ -271,7 +313,13 @@ function TabBar() {
     >
       {/* stesso vetro liquido della navbar in alto */}
       <LiquidGlass className="mx-auto max-w-md" radius={26}>
-      <div className="flex gap-1 p-1.5">
+      <div ref={barRef} className="relative flex gap-1 p-1.5">
+        <span
+          ref={pillRef}
+          data-tab-pill
+          aria-hidden
+          className="invisible absolute bottom-1.5 left-0 top-1.5 rounded-2xl border border-white/15 bg-white/12 opacity-0 shadow-[inset_0_1px_0_rgba(255,255,255,.18),0_6px_18px_-6px_rgba(0,0,0,.6)]"
+        />
         <NavLink to="/" end className={tab}>
           <HomeIcon width={20} height={20} /> Home
         </NavLink>

@@ -20,6 +20,7 @@
     "@libsql/client": "^0.18.0",
     "@supabase/server": "^1.10.0",
     "@tailwindcss/vite": "^4.3.5",
+    "gsap": "^3.15.1",
     "nodemailer": "^10.6.3",
     "postgres": "^4.2.0",
     "react": "^19.3.1",
