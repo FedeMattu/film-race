@@ -117,8 +117,10 @@ function GenreBar({ genres, value, onChange }: { genres: GenreOption[] | null; v
   return (
     <div className="-mx-1">
       <LiquidGlass className="liquid-glass--sm" radius={24} bezel={18} refraction={18} blur={1.5}>
-        {/* su telefono una riga che scorre di lato invece di 6 righe di bottoni */}
-        <div className="no-scrollbar flex snap-x gap-2 overflow-x-auto p-2 sm:flex-wrap sm:overflow-visible" role="toolbar" aria-label="Filtra per genere">
+        {/* su telefono una riga che scorre di lato invece di 6 righe di bottoni. Il contenitore la ritaglia
+            con la stessa curva del vetro (1px dentro, così il bordo luminoso resta visibile) e la sfuma ai lati */}
+        <div className="m-px overflow-hidden rounded-[23px] [mask-image:linear-gradient(to_right,transparent,#000_10px,#000_calc(100%-10px),transparent)] sm:overflow-visible sm:[mask-image:none]">
+        <div className="no-scrollbar flex snap-x scroll-px-2 gap-2 overflow-x-auto p-2 sm:flex-wrap sm:overflow-visible" role="toolbar" aria-label="Filtra per genere">
           <button onClick={() => onChange(null)} aria-pressed={!value} className={chip(!value)}>
             Tutti i generi
           </button>
@@ -129,6 +131,7 @@ function GenreBar({ genres, value, onChange }: { genres: GenreOption[] | null; v
                 </button>
               ))
             : Array.from({ length: 10 }, (_, i) => <span key={i} className="h-9 w-24 shrink-0 animate-pulse rounded-full bg-white/5" />)}
+        </div>
         </div>
       </LiquidGlass>
     </div>
