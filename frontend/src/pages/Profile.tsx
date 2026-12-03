@@ -13,12 +13,12 @@ const PAGE_SIZE = 18
 
 function Stat({ label, value, hint, icon, gradient }: { label: string; value: string; hint?: string; icon: ReactNode; gradient: string }) {
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-white/[.04] p-5 backdrop-blur-xl">
+    <div className="relative min-w-0 overflow-hidden rounded-3xl border border-white/10 bg-white/[.04] p-4 backdrop-blur-xl sm:p-5">
       <div className={`absolute -right-8 -top-8 h-28 w-28 rounded-full bg-gradient-to-br opacity-40 blur-2xl ${gradient}`} />
-      <span className={`grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br ${gradient}`}>{icon}</span>
-      <p className="mt-4 text-sm font-bold text-white/55">{label}</p>
-      <p className="text-3xl font-black tracking-tight">{value}</p>
-      {hint && <p className="mt-1 text-xs text-white/45">{hint}</p>}
+      <span className={`grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br sm:h-10 sm:w-10 ${gradient}`}>{icon}</span>
+      <p className="mt-3 text-xs font-bold text-white/55 sm:mt-4 sm:text-sm">{label}</p>
+      <p className="text-2xl font-black tracking-tight sm:text-3xl">{value}</p>
+      {hint && <p className="mt-1 line-clamp-2 text-xs text-white/45">{hint}</p>}
     </div>
   )
 }
@@ -83,31 +83,33 @@ export default function Profile() {
     <div className="space-y-10 pt-8">
       <section className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-white/[.04] p-6 backdrop-blur-2xl sm:p-10">
         <div className="absolute -right-20 -top-24 h-72 w-72 rounded-full bg-gradient-to-br from-fuchsia-500/40 to-cyan-400/30 blur-3xl" />
-        <div className="relative flex flex-wrap items-center gap-6">
+        {/* telefono: tutto in colonna e centrato; da sm in su: avatar, dati e "Esci" sulla stessa riga */}
+        <div className="relative flex flex-col items-center gap-4 text-center sm:flex-row sm:gap-6 sm:text-left">
           <Avatar name={user.name} size={88} />
-          <div className="min-w-0 flex-1">
+          <div className="w-full min-w-0 sm:flex-1">
             {editing ? (
-              <form onSubmit={saveName} className="flex flex-wrap items-center gap-2">
-                <input name="name" defaultValue={user.name} autoFocus minLength={2} maxLength={40} className="rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xl font-bold outline-none focus:border-violet-400/70" />
+              <form onSubmit={saveName} className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+                <input name="name" defaultValue={user.name} autoFocus minLength={2} maxLength={40} className="w-full min-w-0 rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xl font-bold outline-none focus:border-violet-400/70 sm:w-auto" />
                 <button className="rounded-full bg-gradient-to-r from-fuchsia-500 to-violet-500 px-4 py-2 text-sm font-bold">Salva</button>
                 <button type="button" onClick={() => setEditing(false)} className="rounded-full border border-white/15 px-4 py-2 text-sm font-bold text-white/70">Annulla</button>
                 {nameError && <p className="w-full text-sm text-rose-300">{nameError}</p>}
               </form>
             ) : (
-              <div className="flex flex-wrap items-center gap-3">
-                <h1 className="text-3xl font-black tracking-tight sm:text-4xl">{user.name}</h1>
+              <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 sm:justify-start">
+                <h1 className="break-words text-3xl font-black tracking-tight sm:text-4xl">{user.name}</h1>
                 <button onClick={() => setEditing(true)} className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-bold text-white/70 hover:text-white">Modifica</button>
               </div>
             )}
-            <p className="mt-1 text-white/55">{user.email} · iscritto da {since}</p>
+            <p className="mt-2 truncate text-white/60 sm:mt-1" title={user.email}>{user.email}</p>
+            <p className="text-sm text-white/45">Iscritto da {since}</p>
           </div>
-          <button onClick={() => logout()} className="rounded-full border border-white/15 bg-white/5 px-5 py-2.5 text-sm font-bold text-white/80 transition hover:border-rose-400/60 hover:text-rose-200">
+          <button onClick={() => logout()} className="w-full rounded-full border border-white/15 bg-white/5 px-5 py-2.5 text-sm font-bold text-white/80 transition hover:border-rose-400/60 hover:text-rose-200 sm:w-auto">
             Esci
           </button>
         </div>
       </section>
 
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Stat
           label="Ore di visione totali"
           value={`${hours.toLocaleString('it-IT', { maximumFractionDigits: 1 })} h`}
