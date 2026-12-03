@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",
+    "@supabase/server": "^1.10.0",
     "@tailwindcss/vite": "^4.3.5",
     "nodemailer": "^10.6.3",
     "react": "^19.3.1",
