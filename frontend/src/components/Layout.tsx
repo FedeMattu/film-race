@@ -288,9 +288,14 @@ function TabBar() {
         gsap.set(pill, { ...to, scale: 1 })
         gsap.to(pill, { autoAlpha: 1, duration: reduce ? 0 : 0.25, overwrite: 'auto' })
       } else {
-        // scivola verso la nuova voce, con un leggero schiacciamento a metà corsa
-        gsap.to(pill, { ...to, autoAlpha: 1, duration: 0.55, ease: 'power3.out', overwrite: 'auto' })
-        gsap.fromTo(pill, { scaleY: 1 }, { scaleY: 0.86, duration: 0.16, ease: 'power1.out', yoyo: true, repeat: 1, overwrite: false })
+        // stesso movimento dei selettori (Oggi / Settimana / Di sempre, vedi .tab-thumb in index.css):
+        // molla che supera di poco il punto d'arrivo e torna indietro, e la pillola che si allunga come una goccia
+        gsap.to(pill, { ...to, autoAlpha: 1, duration: 0.45, ease: 'back.out(1.7)', overwrite: 'auto' })
+        gsap.killTweensOf(pill, 'scaleX,scaleY') // tocchi rapidi: niente allungamenti sovrapposti
+        gsap
+          .timeline()
+          .to(pill, { scaleX: 1.08, scaleY: 0.92, duration: 0.15, ease: 'power1.out' })
+          .to(pill, { scaleX: 1, scaleY: 1, duration: 0.3, ease: 'power1.inOut' }, 0.26)
       }
       shown.current = true
     }
@@ -303,7 +308,7 @@ function TabBar() {
   }, [pathname, user])
 
   const tab = ({ isActive }: { isActive: boolean }) =>
-    `relative z-10 flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-bold transition-colors duration-300 ${
+    `relative z-10 flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-bold transition-colors duration-300 ${
       isActive ? 'text-white' : 'text-white/55 active:text-white/80'
     }`
   return (
@@ -311,14 +316,15 @@ function TabBar() {
       aria-label="Navigazione principale"
       className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(.75rem,env(safe-area-inset-bottom))] md:hidden"
     >
-      {/* stesso vetro liquido della navbar in alto */}
-      <LiquidGlass className="mx-auto max-w-md" radius={26}>
+      {/* stesso vetro liquido della navbar in alto. Barra e pillola sono entrambe a pillola piena:
+          raggio interno = raggio esterno − margine, così le curve restano parallele */}
+      <LiquidGlass className="mx-auto max-w-md">
       <div ref={barRef} className="relative flex gap-1 p-1.5">
         <span
           ref={pillRef}
           data-tab-pill
           aria-hidden
-          className="invisible absolute bottom-1.5 left-0 top-1.5 rounded-2xl border border-white/15 bg-white/12 opacity-0 shadow-[inset_0_1px_0_rgba(255,255,255,.18),0_6px_18px_-6px_rgba(0,0,0,.6)]"
+          className="invisible absolute bottom-1.5 left-0 top-1.5 rounded-full border border-white/15 bg-white/12 opacity-0 shadow-[inset_0_1px_0_rgba(255,255,255,.18),0_6px_18px_-6px_rgba(0,0,0,.6)]"
         />
         <NavLink to="/" end className={tab}>
           <HomeIcon width={20} height={20} /> Home
