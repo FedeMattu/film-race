@@ -269,7 +269,9 @@ function TabBar() {
       aria-label="Navigazione principale"
       className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(.75rem,env(safe-area-inset-bottom))] md:hidden"
     >
-      <div className="mx-auto flex max-w-md gap-1 rounded-[1.6rem] border border-white/15 bg-zinc-950/80 p-1.5 shadow-[0_12px_40px_-8px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.12)] backdrop-blur-xl backdrop-saturate-150">
+      {/* stesso vetro liquido della navbar in alto */}
+      <LiquidGlass className="mx-auto max-w-md" radius={26}>
+      <div className="flex gap-1 p-1.5">
         <NavLink to="/" end className={tab}>
           <HomeIcon width={20} height={20} /> Home
         </NavLink>
@@ -299,6 +301,7 @@ function TabBar() {
           </NavLink>
         )}
       </div>
+      </LiquidGlass>
     </nav>
   )
 }
