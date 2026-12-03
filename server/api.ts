@@ -307,8 +307,12 @@ route('POST', '/api/auth/register', async ({ req, setHeader }) => {
   if (await db.get('SELECT 1 FROM users WHERE email = ?', email)) {
     throw new HttpError(409, 'Esiste già un account con questa email')
   }
-  const result = await db.run('INSERT INTO users (email, name, password_hash) VALUES (?, ?, ?)', email, name, hashPassword(password))
-  const userId = result.lastInsertRowid
+  const { id: userId } = (await db.get<{ id: number }>(
+    'INSERT INTO users (email, name, password_hash) VALUES (?, ?, ?) RETURNING id',
+    email,
+    name,
+    hashPassword(password),
+  ))!
   // consenso esplicito alle email, dalla casella in registrazione
   if (body.emails === true) await setPrefs(userId, { new_releases: true, watchlist_reminders: true })
   setHeader('set-cookie', (await createSession(userId)).cookie)
@@ -383,7 +387,7 @@ route('GET', '/api/watchlist', async ({ req }) => {
   const user = await requireUser(req)
   return db.all(
     `SELECT media_type, tmdb_id AS id, title, poster_path, release_date, runtime_minutes, created_at
-     FROM watchlist WHERE user_id = ? ORDER BY created_at DESC, rowid DESC`,
+     FROM watchlist WHERE user_id = ? ORDER BY created_at DESC, tmdb_id DESC`,
     user.id,
   )
 })

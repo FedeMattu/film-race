@@ -63,11 +63,11 @@ async function snapshot(period: Period, actors: Actor[]) {
   if (await db.get('SELECT 1 FROM ranking_snapshots WHERE day = ? AND period = ? LIMIT 1', day, period)) return
   await db.batch([
     ...actors.map((a, i) => ({
-      sql: 'INSERT OR IGNORE INTO ranking_snapshots (day, period, person_id, rank, gender) VALUES (?, ?, ?, ?, ?)',
+      sql: 'INSERT INTO ranking_snapshots (day, period, person_id, rank, gender) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING',
       args: [day, period, a.id, i + 1, a.gender],
     })),
     // tengo solo le ultime 2 settimane
-    { sql: "DELETE FROM ranking_snapshots WHERE day < date('now', '-14 days')" },
+    { sql: 'DELETE FROM ranking_snapshots WHERE day < ?', args: [new Date(Date.now() - 14 * 86_400_000).toISOString().slice(0, 10)] },
   ])
 }
 

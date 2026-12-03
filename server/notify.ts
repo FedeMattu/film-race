@@ -3,7 +3,7 @@
 //    vengono inviati a chi ha attivato gli avvisi (un'unica email per giro).
 //  - Watchlist: i titoli in lista da più di una settimana e non ancora visti generano un promemoria (una volta per titolo).
 import { randomBytes } from 'node:crypto'
-import { db } from '../database/db.ts'
+import { db, sqlNow } from '../database/db.ts'
 import { appUrl, fmtDate, mailConfigured, newReleasesMail, sendMail, watchlistMail, type MailItem } from './mail.ts'
 import { snapshotAll } from './ranking.ts'
 import { tmdb, tmdbConfigured, type Raw } from './tmdb.ts'
@@ -91,7 +91,7 @@ async function runNewReleases() {
 
   await db.batch(
     fresh.map((r) => ({
-      sql: 'INSERT OR IGNORE INTO known_upcoming (tmdb_id, title, release_date) VALUES (?, ?, ?)',
+      sql: 'INSERT INTO known_upcoming (tmdb_id, title, release_date) VALUES (?, ?, ?) ON CONFLICT DO NOTHING',
       args: [r.id, r.title, r.release_date ?? null],
     })),
   )
@@ -115,7 +115,7 @@ async function runNewReleases() {
       await sendMail(newReleasesMail(u.email, u.name, items.map(releaseItem), unsubUrl(u.token, 'release')))
       await db.batch(
         items.map((r) => ({
-          sql: "INSERT OR IGNORE INTO email_log (user_id, kind, media_type, tmdb_id) VALUES (?, 'release', 'movie', ?)",
+          sql: "INSERT INTO email_log (user_id, kind, media_type, tmdb_id) VALUES (?, 'release', 'movie', ?) ON CONFLICT DO NOTHING",
           args: [u.id, r.id],
         })),
       )
@@ -152,11 +152,12 @@ async function runWatchlistReminders() {
        FROM watchlist w
        JOIN users u ON u.id = w.user_id
        JOIN email_prefs p ON p.user_id = w.user_id AND p.watchlist_reminders = 1
-       WHERE w.created_at <= datetime('now', '-7 days') AND u.email NOT LIKE '%.test'
+       WHERE w.created_at <= ? AND u.email NOT LIKE '%.test'
          AND NOT EXISTS (SELECT 1 FROM likes l WHERE l.user_id = w.user_id AND l.media_type = w.media_type AND l.tmdb_id = w.tmdb_id)
          AND NOT EXISTS (SELECT 1 FROM email_log e WHERE e.user_id = w.user_id AND e.kind = 'watchlist'
                          AND e.media_type = w.media_type AND e.tmdb_id = w.tmdb_id)
        ORDER BY w.created_at`,
+    sqlNow(-7 * 86_400_000), // in lista da più di una settimana
   )
 
   const byUser = new Map<number, typeof rows>()
@@ -175,7 +176,7 @@ async function runWatchlistReminders() {
       )
       await db.batch(
         items.map((r) => ({
-          sql: "INSERT OR IGNORE INTO email_log (user_id, kind, media_type, tmdb_id) VALUES (?, 'watchlist', ?, ?)",
+          sql: "INSERT INTO email_log (user_id, kind, media_type, tmdb_id) VALUES (?, 'watchlist', ?, ?) ON CONFLICT DO NOTHING",
           args: [userId, r.media_type, r.tmdb_id],
         })),
       )
