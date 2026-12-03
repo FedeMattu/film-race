@@ -37,7 +37,12 @@ await cp(path.join(root, 'server/logo-email.png'), path.join(fn, 'logo-email.png
 const nodeMajor = process.versions.node.split('.')[0]
 await writeFile(
   path.join(fn, '.vc-config.json'),
-  JSON.stringify({ runtime: `nodejs${nodeMajor}.x`, handler: 'index.mjs', launcherType: 'Nodejs', maxDuration: 60 }, null, 2),
+  JSON.stringify(
+    // regione Londra: accanto al database Supabase (eu-west-2), così ogni query non attraversa l'oceano
+    { runtime: `nodejs${nodeMajor}.x`, handler: 'index.mjs', launcherType: 'Nodejs', maxDuration: 60, regions: ['lhr1'] },
+    null,
+    2,
+  ),
 )
 
 // 3. instradamento + cron (una volta al giorno alle 8:00 italiane: limite del piano gratuito)

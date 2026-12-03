@@ -4,6 +4,7 @@
 // Le query si scrivono una volta sola, con i segnaposto "?", in SQL valido per entrambi.
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { HttpError } from '../server/http.ts'
 
 export type Arg = string | number | bigint | boolean | null
 export interface Stmt {
@@ -129,9 +130,47 @@ function toPg(sql: string) {
   return out
 }
 
+/**
+ * Errore di configurazione/connessione del database, con un messaggio chiaro e SENZA la stringa di connessione
+ * (che contiene la password): finisce nei log e nella risposta come 503.
+ */
+function dbError(e: unknown): HttpError {
+  const err = e as { code?: string; message?: string }
+  const msg = err.message ?? ''
+  const why =
+    err.code === '28P01' || /password authentication failed/i.test(msg)
+      ? 'password del database errata'
+      : /tenant or user not found/i.test(msg)
+        ? 'progetto o utente non trovato: usa la stringa "Transaction pooler" di Supabase'
+        : err.code === 'ENOTFOUND' || err.code === 'EAI_AGAIN'
+          ? 'indirizzo del database non trovato'
+          : err.code === 'ECONNREFUSED' || err.code === 'ETIMEDOUT' || err.code === 'CONNECT_TIMEOUT'
+            ? 'database non raggiungibile'
+            : `connessione fallita (${err.code ?? 'errore sconosciuto'})`
+  console.error('[db]', why, err.code ?? '')
+  return new HttpError(503, `Database: ${why}`)
+}
+
+/** Legge POSTGRES_URL senza mai riportarla in un errore. */
+function parsePostgresUrl(raw: string): URL {
+  let url: URL
+  try {
+    url = new URL(raw.trim())
+  } catch {
+    url = new URL('invalid:')
+  }
+  if (!/^postgres(ql)?:$/.test(url.protocol) || !url.hostname) {
+    throw new HttpError(503, 'Database: POSTGRES_URL non valida (deve iniziare con postgresql://)')
+  }
+  if (!url.password || /YOUR-.*PASSWORD/i.test(decodeURIComponent(url.password))) {
+    throw new HttpError(503, 'Database: in POSTGRES_URL manca la password (sostituisci [YOUR-DATABASE-PASSWORD])')
+  }
+  return url
+}
+
 async function postgresEngine(raw: string): Promise<Engine> {
   const { default: postgres } = await import('postgres')
-  const url = new URL(raw)
+  const url = parsePostgresUrl(raw)
   const local = ['localhost', '127.0.0.1', '::1'].includes(url.hostname)
   url.search = '' // via parametri extra di Supabase (es. supa=…, sslmode=…): l'SSL lo imposto qui sotto
   const sql = postgres(url.toString(), {
@@ -144,7 +183,12 @@ async function postgresEngine(raw: string): Promise<Engine> {
     // BIGINT (id, scadenze) come numeri normali
     types: { int8: { to: 20, from: [20], serialize: (x: number) => String(x), parse: (x: string) => Number(x) } },
   })
-  await sql.unsafe(schema(true))
+  try {
+    await sql.unsafe(schema(true))
+  } catch (e) {
+    void sql.end({ timeout: 1 })
+    throw dbError(e)
+  }
   type Params = Parameters<typeof sql.unsafe>[1]
   return {
     all: async (q, args) => [...(await sql.unsafe(toPg(q), args as Params))] as Row[],
@@ -181,7 +225,7 @@ function engine(): Promise<Engine> {
     const url = postgresUrl()
     if (url) return postgresEngine(url)
     // su Vercel il disco è di sola lettura e si azzera: serve per forza Postgres
-    if (process.env.VERCEL) throw new Error('Database non configurato: imposta POSTGRES_URL (Supabase) su Vercel')
+    if (process.env.VERCEL) throw new HttpError(503, 'Database: POSTGRES_URL non impostata su Vercel (Settings → Environment Variables, poi Redeploy)')
     return sqliteEngine()
   })().catch((e) => {
     ready = null // riprova alla prossima richiesta

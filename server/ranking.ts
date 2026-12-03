@@ -60,12 +60,13 @@ async function fetchActors(period: Period): Promise<Actor[]> {
 /** Salva la classifica di oggi (una volta al giorno per periodo). */
 async function snapshot(period: Period, actors: Actor[]) {
   const day = today()
-  if (await db.get('SELECT 1 FROM ranking_snapshots WHERE day = ? AND period = ? LIMIT 1', day, period)) return
+  if (!actors.length || (await db.get('SELECT 1 FROM ranking_snapshots WHERE day = ? AND period = ? LIMIT 1', day, period))) return
   await db.batch([
-    ...actors.map((a, i) => ({
-      sql: 'INSERT INTO ranking_snapshots (day, period, person_id, rank, gender) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING',
-      args: [day, period, a.id, i + 1, a.gender],
-    })),
+    // un'unica INSERT con tutte le righe: online ogni istruzione è un viaggio fino al database
+    {
+      sql: `INSERT INTO ranking_snapshots (day, period, person_id, rank, gender) VALUES ${actors.map(() => '(?, ?, ?, ?, ?)').join(', ')} ON CONFLICT DO NOTHING`,
+      args: actors.flatMap((a, i) => [day, period, a.id, i + 1, a.gender]),
+    },
     // tengo solo le ultime 2 settimane
     { sql: 'DELETE FROM ranking_snapshots WHERE day < ?', args: [new Date(Date.now() - 14 * 86_400_000).toISOString().slice(0, 10)] },
   ])
