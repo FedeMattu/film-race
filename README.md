@@ -6,13 +6,42 @@ account utente con **Mi piace** e **contatore delle ore di visione**.
 
 ## Avvio
 
-Requisiti: Node.js 24+ (usa `node:sqlite` integrato e l'esecuzione nativa di TypeScript).
+Requisiti: Node.js 24+ (esecuzione nativa di TypeScript).
 
 1. Copia `.env.example` in `.env.local` e inserisci la chiave TMDB (API Key v3 **oppure** Read Access Token v4).
 2. `npm install`
 3. `npm run dev` → http://localhost:5173
 
-Produzione: `npm run build && npm start` (porta `PORT`, default 3000).
+In locale il database è il file `database/film-info.db`. Se in `.env.local` metti `TURSO_DATABASE_URL`, anche in locale si usa Turso.
+
+Produzione su un server Node: `npm run build && npm start` (porta `PORT`, default 3000).
+
+## Deploy su Vercel
+
+Su Vercel il frontend è servito come file statici e le API (`server/`) girano in un'unica funzione.
+Il database deve stare su **Turso** (SQLite online, piano gratuito), perché il disco di Vercel si azzera.
+`vercel.json` imposta già il comando di build (`npm run build:vercel`, che genera `.vercel/output`).
+
+1. **Database Turso**: crea un account su turso.tech → *Create Database* (regione vicina, es. Frankfurt).
+   Copia l'URL (`libsql://…turso.io`) e crea un token (*Create Token*, lettura e scrittura).
+2. **Copia i dati locali** (facoltativo, per tenere utenti e like): aggiungi a `.env.local`
+   `TURSO_DATABASE_URL` e `TURSO_AUTH_TOKEN`, poi `npm run db:push`.
+3. **Progetto Vercel**: *Add New → Project* → importa il repo. Lascia Framework Preset su *Other*
+   e non cambiare Build/Output: li prende da `vercel.json`. In *Settings → General* scegli Node.js **24.x**.
+4. **Variabili d'ambiente** (*Settings → Environment Variables*):
+
+   | Variabile | Valore |
+   |---|---|
+   | `TMDB_API_KEY` o `TMDB_READ_TOKEN` | la chiave TMDB |
+   | `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | dal passo 1 |
+   | `CRON_SECRET` | una stringa casuale lunga (protegge `/api/cron`) |
+   | `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | facoltative, per le email |
+   | `APP_URL` | facoltativa: l'indirizzo pubblico, se usi un dominio tuo |
+
+5. **Deploy** (o *Redeploy* dopo aver cambiato le variabili). Ogni `git push` su `main` ripubblica.
+
+Il job delle email e della classifica giornaliera gira con un **Vercel Cron** alle 8:00 (ora italiana)
+invece che ogni ora: il piano gratuito permette una sola esecuzione al giorno.
 
 ## Come funziona
 

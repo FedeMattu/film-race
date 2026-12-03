@@ -12,9 +12,12 @@
     "start": "node server/index.ts",
     "lint": "oxlint",
     "preview": "vite preview",
-    "mail:test": "node server/mail-test.ts"
+    "mail:test": "node server/mail-test.ts",
+    "build:vercel": "npm run build && node server/vercel-build.ts",
+    "db:push": "node database/push.ts"
   },
   "dependencies": {
+    "@libsql/client": "^0.18.0",
     "@tailwindcss/vite": "^4.3.5",
     "nodemailer": "^10.6.3",
     "react": "^19.3.1",
@@ -29,6 +32,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "oxlint": "^1.94.0",
+    "rolldown": "^1.3.4",
     "typescript": "~7.0.2",
     "vite": "^8.4.0"
   }

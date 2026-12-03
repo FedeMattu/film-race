@@ -28,9 +28,12 @@ async function getTransporter(): Promise<Transporter> {
 }
 
 const LOGO_CID = 'logo@filminfo'
-const LOGO_PATH = path.resolve(process.cwd(), 'server/logo-email.png')
+// accanto a questo modulo: server/ in locale, la cartella della funzione su Vercel
+const LOGO_PATH = path.join(import.meta.dirname, 'logo-email.png')
 
-export const appUrl = () => (process.env.APP_URL || 'http://localhost:5173').replace(/\/$/, '')
+// su Vercel, se APP_URL non è impostato, uso il dominio di produzione del progetto
+const vercelUrl = () => (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '')
+export const appUrl = () => (process.env.APP_URL || vercelUrl() || 'http://localhost:5173').replace(/\/$/, '')
 
 export interface Mail {
   to: string

@@ -1,6 +1,6 @@
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
 import type { IncomingMessage } from 'node:http'
-import { getDb } from '../database/db.ts'
+import { db } from '../database/db.ts'
 import { HttpError, parseCookies } from './http.ts'
 
 export const SESSION_COOKIE = 'fi_session'
@@ -27,12 +27,10 @@ export function verifyPassword(password: string, stored: string): boolean {
   return timingSafeEqual(expected, actual)
 }
 
-export function createSession(userId: number): { token: string; cookie: string } {
+export async function createSession(userId: number): Promise<{ token: string; cookie: string }> {
   const token = randomBytes(32).toString('base64url')
   const maxAge = SESSION_DAYS * 24 * 3600
-  getDb()
-    .prepare('INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, ?)')
-    .run(token, userId, Date.now() + maxAge * 1000)
+  await db.run('INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, ?)', token, userId, Date.now() + maxAge * 1000)
   return { token, cookie: sessionCookie(token, maxAge) }
 }
 
@@ -41,30 +39,29 @@ export function sessionCookie(token: string, maxAge: number): string {
   return `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure}`
 }
 
-export function destroySession(req: IncomingMessage) {
+export async function destroySession(req: IncomingMessage) {
   const token = parseCookies(req)[SESSION_COOKIE]
-  if (token) getDb().prepare('DELETE FROM sessions WHERE token = ?').run(token)
+  if (token) await db.run('DELETE FROM sessions WHERE token = ?', token)
 }
 
-export function currentUser(req: IncomingMessage): User | null {
+export async function currentUser(req: IncomingMessage): Promise<User | null> {
   const token = parseCookies(req)[SESSION_COOKIE]
   if (!token) return null
-  const row = getDb()
-    .prepare(
-      `SELECT u.id, u.email, u.name, u.created_at, s.expires_at
-       FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?`,
-    )
-    .get(token) as (User & { expires_at: number }) | undefined
+  const row = await db.get<User & { expires_at: number }>(
+    `SELECT u.id, u.email, u.name, u.created_at, s.expires_at
+     FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?`,
+    token,
+  )
   if (!row) return null
   if (row.expires_at < Date.now()) {
-    getDb().prepare('DELETE FROM sessions WHERE token = ?').run(token)
+    await db.run('DELETE FROM sessions WHERE token = ?', token)
     return null
   }
   return { id: row.id, email: row.email, name: row.name, created_at: row.created_at }
 }
 
-export function requireUser(req: IncomingMessage): User {
-  const user = currentUser(req)
+export async function requireUser(req: IncomingMessage): Promise<User> {
+  const user = await currentUser(req)
   if (!user) throw new HttpError(401, 'Devi effettuare l’accesso')
   return user
 }

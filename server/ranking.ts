@@ -1,5 +1,5 @@
 // Classifica degli attori più popolari (dati TMDB) con variazione di posizione rispetto al giorno prima.
-import { getDb } from '../database/db.ts'
+import { db } from '../database/db.ts'
 import { HttpError } from './http.ts'
 import { tmdb, type Raw } from './tmdb.ts'
 
@@ -58,37 +58,34 @@ async function fetchActors(period: Period): Promise<Actor[]> {
 }
 
 /** Salva la classifica di oggi (una volta al giorno per periodo). */
-function snapshot(period: Period, actors: Actor[]) {
-  const db = getDb()
+async function snapshot(period: Period, actors: Actor[]) {
   const day = today()
-  if (db.prepare('SELECT 1 FROM ranking_snapshots WHERE day = ? AND period = ? LIMIT 1').get(day, period)) return
-  const ins = db.prepare('INSERT OR IGNORE INTO ranking_snapshots (day, period, person_id, rank, gender) VALUES (?, ?, ?, ?, ?)')
-  db.exec('BEGIN')
-  try {
-    actors.forEach((a, i) => ins.run(day, period, a.id, i + 1, a.gender))
-    db.exec('COMMIT')
-  } catch (e) {
-    db.exec('ROLLBACK')
-    throw e
-  }
-  // tengo solo le ultime 2 settimane
-  db.prepare("DELETE FROM ranking_snapshots WHERE day < date('now', '-14 days')").run()
+  if (await db.get('SELECT 1 FROM ranking_snapshots WHERE day = ? AND period = ? LIMIT 1', day, period)) return
+  await db.batch([
+    ...actors.map((a, i) => ({
+      sql: 'INSERT OR IGNORE INTO ranking_snapshots (day, period, person_id, rank, gender) VALUES (?, ?, ?, ?, ?)',
+      args: [day, period, a.id, i + 1, a.gender],
+    })),
+    // tengo solo le ultime 2 settimane
+    { sql: "DELETE FROM ranking_snapshots WHERE day < date('now', '-14 days')" },
+  ])
 }
 
 const matches = (gender: number, f: GenderFilter) => f === 'all' || (f === 'female' ? gender === 1 : gender === 2)
 
 export async function getRanking(period: Period, gender: GenderFilter) {
   const actors = await fetchActors(period)
-  snapshot(period, actors)
+  await snapshot(period, actors)
 
   // classifica del giorno precedente più recente, filtrata e rinumerata come quella attuale
-  const db = getDb()
-  const prevDay = (db.prepare('SELECT MAX(day) AS d FROM ranking_snapshots WHERE period = ? AND day < ?').get(period, today()) as { d: string | null }).d
+  const prevDay = (await db.get<{ d: string | null }>('SELECT MAX(day) AS d FROM ranking_snapshots WHERE period = ? AND day < ?', period, today()))?.d ?? null
   const prevRank = new Map<number, number>()
   if (prevDay) {
-    const rows = db
-      .prepare('SELECT person_id, gender FROM ranking_snapshots WHERE day = ? AND period = ? ORDER BY rank')
-      .all(prevDay, period) as { person_id: number; gender: number }[]
+    const rows = await db.all<{ person_id: number; gender: number }>(
+      'SELECT person_id, gender FROM ranking_snapshots WHERE day = ? AND period = ? ORDER BY rank',
+      prevDay,
+      period,
+    )
     rows.filter((r) => matches(r.gender, gender)).forEach((r, i) => prevRank.set(r.person_id, i + 1))
   }
 
@@ -105,5 +102,5 @@ export async function getRanking(period: Period, gender: GenderFilter) {
 
 /** Chiamata dal job orario: tiene aggiornate le fotografie anche nei giorni senza visite. */
 export async function snapshotAll() {
-  for (const p of ['day', 'week', 'all'] as const) snapshot(p, await fetchActors(p))
+  for (const p of ['day', 'week', 'all'] as const) await snapshot(p, await fetchActors(p))
 }

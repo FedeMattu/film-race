@@ -12,10 +12,10 @@ import {
   verifyPassword,
   type User,
 } from './auth.ts'
-import { getDb } from '../database/db.ts'
+import { db } from '../database/db.ts'
 import { GENRES, parseGenre, type Genre } from './genres.ts'
 import { HttpError, readJson, sendJson } from './http.ts'
-import { getPrefs, setPrefs, unsubscribe } from './notify.ts'
+import { getPrefs, runNotifications, setPrefs, unsubscribe } from './notify.ts'
 import { getRanking, parseGender, parsePeriod } from './ranking.ts'
 import { normalize, normalizeList, pickTrailer, runtimeMinutes, tmdb, tmdbConfigured, type MediaItem, type MediaType, type Raw } from './tmdb.ts'
 
@@ -42,13 +42,14 @@ function mediaType(v: string | null | undefined): MediaType {
   throw new HttpError(400, 'Tipo non valido (movie | tv)')
 }
 
-function likesSummary(userId: number) {
-  const rows = getDb()
-    .prepare('SELECT media_type, tmdb_id, runtime_minutes FROM likes WHERE user_id = ?')
-    .all(userId) as { media_type: MediaType; tmdb_id: number; runtime_minutes: number }[]
-  const wl = getDb()
-    .prepare('SELECT media_type, tmdb_id FROM watchlist WHERE user_id = ?')
-    .all(userId) as { media_type: MediaType; tmdb_id: number }[]
+async function likesSummary(userId: number) {
+  const [rows, wl] = await Promise.all([
+    db.all<{ media_type: MediaType; tmdb_id: number; runtime_minutes: number }>(
+      'SELECT media_type, tmdb_id, runtime_minutes FROM likes WHERE user_id = ?',
+      userId,
+    ),
+    db.all<{ media_type: MediaType; tmdb_id: number }>('SELECT media_type, tmdb_id FROM watchlist WHERE user_id = ?', userId),
+  ])
   return {
     likes: rows.map((r) => `${r.media_type}:${r.tmdb_id}`),
     minutes: rows.reduce((s, r) => s + r.runtime_minutes, 0),
@@ -211,14 +212,8 @@ route('GET', '/api/media/:type/:id', async ({ req, params }) => {
   const base = normalize(d, type)!
   const providers = d['watch/providers']?.results?.IT ?? null
   const trailer = pickTrailer(d.videos?.results ?? [])
-  const user = currentUser(req)
-  const liked = user
-    ? Boolean(
-        getDb()
-          .prepare('SELECT 1 FROM likes WHERE user_id = ? AND media_type = ? AND tmdb_id = ?')
-          .get(user.id, type, id),
-      )
-    : false
+  const user = await currentUser(req)
+  const liked = user ? Boolean(await db.get('SELECT 1 FROM likes WHERE user_id = ? AND media_type = ? AND tmdb_id = ?', user.id, type, id)) : false
   return {
     ...base,
     tagline: d.tagline ?? '',
@@ -298,10 +293,10 @@ route('GET', '/api/person/:id', async ({ params }) => {
 
 /* ---------------- Auth ---------------- */
 
-route('GET', '/api/auth/me', ({ req }) => {
-  const user = currentUser(req)
+route('GET', '/api/auth/me', async ({ req }) => {
+  const user = await currentUser(req)
   if (!user) return { user: null, likes: [], minutes: 0, watchlist: [] }
-  return { user: publicUser(user), ...likesSummary(user.id) }
+  return { user: publicUser(user), ...(await likesSummary(user.id)) }
 })
 
 route('POST', '/api/auth/register', async ({ req, setHeader }) => {
@@ -309,18 +304,15 @@ route('POST', '/api/auth/register', async ({ req, setHeader }) => {
   const name = validateName(body.name)
   const email = validateEmail(body.email)
   const password = validatePassword(body.password)
-  const db = getDb()
-  if (db.prepare('SELECT 1 FROM users WHERE email = ?').get(email)) {
+  if (await db.get('SELECT 1 FROM users WHERE email = ?', email)) {
     throw new HttpError(409, 'Esiste già un account con questa email')
   }
-  const result = db
-    .prepare('INSERT INTO users (email, name, password_hash) VALUES (?, ?, ?)')
-    .run(email, name, hashPassword(password))
-  const userId = Number(result.lastInsertRowid)
+  const result = await db.run('INSERT INTO users (email, name, password_hash) VALUES (?, ?, ?)', email, name, hashPassword(password))
+  const userId = result.lastInsertRowid
   // consenso esplicito alle email, dalla casella in registrazione
-  if (body.emails === true) setPrefs(userId, { new_releases: true, watchlist_reminders: true })
-  setHeader('set-cookie', createSession(userId).cookie)
-  const user = db.prepare('SELECT id, email, name, created_at FROM users WHERE id = ?').get(userId) as unknown as User
+  if (body.emails === true) await setPrefs(userId, { new_releases: true, watchlist_reminders: true })
+  setHeader('set-cookie', (await createSession(userId)).cookie)
+  const user = (await db.get<User>('SELECT id, email, name, created_at FROM users WHERE id = ?', userId))!
   return { user: publicUser(user), likes: [], minutes: 0, watchlist: [] }
 })
 
@@ -328,95 +320,87 @@ route('POST', '/api/auth/login', async ({ req, setHeader }) => {
   const body = await readJson(req)
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
   const password = typeof body.password === 'string' ? body.password : ''
-  const row = getDb()
-    .prepare('SELECT id, email, name, created_at, password_hash FROM users WHERE email = ?')
-    .get(email) as (User & { password_hash: string }) | undefined
+  const row = await db.get<User & { password_hash: string }>(
+    'SELECT id, email, name, created_at, password_hash FROM users WHERE email = ?',
+    email,
+  )
   if (!row || !verifyPassword(password, row.password_hash)) {
     throw new HttpError(401, 'Email o password non corretti')
   }
-  setHeader('set-cookie', createSession(row.id).cookie)
-  return { user: publicUser(row), ...likesSummary(row.id) }
+  setHeader('set-cookie', (await createSession(row.id)).cookie)
+  return { user: publicUser(row), ...(await likesSummary(row.id)) }
 })
 
-route('POST', '/api/auth/logout', ({ req, setHeader }) => {
-  destroySession(req)
+route('POST', '/api/auth/logout', async ({ req, setHeader }) => {
+  await destroySession(req)
   setHeader('set-cookie', sessionCookie('', 0))
   return { ok: true }
 })
 
 /* ---------------- Profilo & Like ---------------- */
 
-route('GET', '/api/profile', ({ req }) => {
-  const user = requireUser(req)
-  const likes = getDb()
-    .prepare(
-      `SELECT media_type, tmdb_id AS id, title, poster_path, runtime_minutes, created_at
-       FROM likes WHERE user_id = ? ORDER BY created_at DESC`,
-    )
-    .all(user.id)
+route('GET', '/api/profile', async ({ req }) => {
+  const user = await requireUser(req)
+  const likes = await db.all(
+    `SELECT media_type, tmdb_id AS id, title, poster_path, runtime_minutes, created_at
+     FROM likes WHERE user_id = ? ORDER BY created_at DESC`,
+    user.id,
+  )
   return { user: publicUser(user), likes }
 })
 
 route('PATCH', '/api/profile', async ({ req }) => {
-  const user = requireUser(req)
+  const user = await requireUser(req)
   const body = await readJson(req)
   const name = validateName(body.name)
-  getDb().prepare('UPDATE users SET name = ? WHERE id = ?').run(name, user.id)
+  await db.run('UPDATE users SET name = ? WHERE id = ?', name, user.id)
   return { user: publicUser({ ...user, name }) }
 })
 
 route('PUT', '/api/likes/:type/:id', async ({ req, params }) => {
-  const user = requireUser(req)
+  const user = await requireUser(req)
   const type = mediaType(params.type)
   const id = Number(params.id)
   if (!Number.isInteger(id)) throw new HttpError(400, 'ID non valido')
   // La durata viene calcolata lato server dai dati TMDB, così il contatore non è manipolabile.
   const d = await tmdb(`/${type}/${id}`)
-  const db = getDb()
-  db.exec('BEGIN')
-  try {
-    db.prepare(
-      `INSERT INTO likes (user_id, media_type, tmdb_id, title, poster_path, runtime_minutes)
-       VALUES (?, ?, ?, ?, ?, ?)
-       ON CONFLICT (user_id, media_type, tmdb_id) DO UPDATE SET runtime_minutes = excluded.runtime_minutes`,
-    ).run(user.id, type, id, d.title ?? d.name ?? '', d.poster_path ?? null, runtimeMinutes(type, d))
+  await db.batch([
+    {
+      sql: `INSERT INTO likes (user_id, media_type, tmdb_id, title, poster_path, runtime_minutes)
+            VALUES (?, ?, ?, ?, ?, ?)
+            ON CONFLICT (user_id, media_type, tmdb_id) DO UPDATE SET runtime_minutes = excluded.runtime_minutes`,
+      args: [user.id, type, id, d.title ?? d.name ?? '', d.poster_path ?? null, runtimeMinutes(type, d)],
+    },
     // visto → non è più "da vedere"
-    db.prepare('DELETE FROM watchlist WHERE user_id = ? AND media_type = ? AND tmdb_id = ?').run(user.id, type, id)
-    db.exec('COMMIT')
-  } catch (e) {
-    db.exec('ROLLBACK')
-    throw e
-  }
+    { sql: 'DELETE FROM watchlist WHERE user_id = ? AND media_type = ? AND tmdb_id = ?', args: [user.id, type, id] },
+  ])
   return likesSummary(user.id)
 })
 
 /* ---------------- Watchlist (da vedere) ---------------- */
 
-route('GET', '/api/watchlist', ({ req }) => {
-  const user = requireUser(req)
-  return getDb()
-    .prepare(
-      `SELECT media_type, tmdb_id AS id, title, poster_path, release_date, runtime_minutes, created_at
-       FROM watchlist WHERE user_id = ? ORDER BY created_at DESC, rowid DESC`,
-    )
-    .all(user.id)
+route('GET', '/api/watchlist', async ({ req }) => {
+  const user = await requireUser(req)
+  return db.all(
+    `SELECT media_type, tmdb_id AS id, title, poster_path, release_date, runtime_minutes, created_at
+     FROM watchlist WHERE user_id = ? ORDER BY created_at DESC, rowid DESC`,
+    user.id,
+  )
 })
 
 route('PUT', '/api/watchlist/:type/:id', async ({ req, params }) => {
-  const user = requireUser(req)
+  const user = await requireUser(req)
   const type = mediaType(params.type)
   const id = Number(params.id)
   if (!Number.isInteger(id)) throw new HttpError(400, 'ID non valido')
-  const db = getDb()
-  if (db.prepare('SELECT 1 FROM likes WHERE user_id = ? AND media_type = ? AND tmdb_id = ?').get(user.id, type, id)) {
+  if (await db.get('SELECT 1 FROM likes WHERE user_id = ? AND media_type = ? AND tmdb_id = ?', user.id, type, id)) {
     throw new HttpError(409, 'Hai già visto questo titolo: la watchlist è per quelli ancora da vedere')
   }
   const d = await tmdb(`/${type}/${id}`)
-  db.prepare(
+  await db.run(
     `INSERT INTO watchlist (user_id, media_type, tmdb_id, title, poster_path, release_date, runtime_minutes)
      VALUES (?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT (user_id, media_type, tmdb_id) DO NOTHING`,
-  ).run(
     user.id,
     type,
     id,
@@ -428,30 +412,26 @@ route('PUT', '/api/watchlist/:type/:id', async ({ req, params }) => {
   return likesSummary(user.id)
 })
 
-route('DELETE', '/api/watchlist/:type/:id', ({ req, params }) => {
-  const user = requireUser(req)
+route('DELETE', '/api/watchlist/:type/:id', async ({ req, params }) => {
+  const user = await requireUser(req)
   const type = mediaType(params.type)
-  getDb()
-    .prepare('DELETE FROM watchlist WHERE user_id = ? AND media_type = ? AND tmdb_id = ?')
-    .run(user.id, type, Number(params.id))
+  await db.run('DELETE FROM watchlist WHERE user_id = ? AND media_type = ? AND tmdb_id = ?', user.id, type, Number(params.id))
   return likesSummary(user.id)
 })
 
-route('DELETE', '/api/likes/:type/:id', ({ req, params }) => {
-  const user = requireUser(req)
+route('DELETE', '/api/likes/:type/:id', async ({ req, params }) => {
+  const user = await requireUser(req)
   const type = mediaType(params.type)
-  getDb()
-    .prepare('DELETE FROM likes WHERE user_id = ? AND media_type = ? AND tmdb_id = ?')
-    .run(user.id, type, Number(params.id))
+  await db.run('DELETE FROM likes WHERE user_id = ? AND media_type = ? AND tmdb_id = ?', user.id, type, Number(params.id))
   return likesSummary(user.id)
 })
 
 /* ---------------- Email ---------------- */
 
-route('GET', '/api/email/prefs', ({ req }) => getPrefs(requireUser(req).id))
+route('GET', '/api/email/prefs', async ({ req }) => getPrefs((await requireUser(req)).id))
 
 route('PATCH', '/api/email/prefs', async ({ req }) => {
-  const user = requireUser(req)
+  const user = await requireUser(req)
   const body = await readJson(req)
   const patch: { new_releases?: boolean; watchlist_reminders?: boolean } = {}
   if (typeof body.new_releases === 'boolean') patch.new_releases = body.new_releases
@@ -460,8 +440,8 @@ route('PATCH', '/api/email/prefs', async ({ req }) => {
 })
 
 // link "Non voglio più ricevere queste email": funziona senza login e risponde con una pagina HTML
-route('GET', '/api/email/unsubscribe', ({ res, query }) => {
-  const ok = unsubscribe(query.get('token') ?? '', query.get('kind') ?? 'all')
+route('GET', '/api/email/unsubscribe', async ({ res, query }) => {
+  const ok = await unsubscribe(query.get('token') ?? '', query.get('kind') ?? 'all')
   const msg = ok ? 'Fatto: non riceverai più queste email.' : 'Link non valido.'
   res.writeHead(ok ? 200 : 400, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' })
   res.end(`<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FilmInfo · Email</title>
@@ -471,6 +451,16 @@ route('GET', '/api/email/unsubscribe', ({ res, query }) => {
 <p style="color:#a1a1aa">Puoi riattivare le notifiche quando vuoi dal tuo profilo.</p>
 <a href="/profilo" style="display:inline-block;margin-top:12px;padding:10px 18px;border-radius:999px;background:linear-gradient(90deg,#d946ef,#8b5cf6);color:#fff;font-weight:700;text-decoration:none">Vai al profilo</a>
 </div></body></html>`)
+})
+
+/* ---------------- Job programmato (Vercel Cron) ---------------- */
+
+// Vercel chiama questo indirizzo una volta al giorno con "Authorization: Bearer <CRON_SECRET>".
+route('GET', '/api/cron', async ({ req }) => {
+  const secret = process.env.CRON_SECRET
+  if (!secret || req.headers.authorization !== `Bearer ${secret}`) throw new HttpError(401, 'Non autorizzato')
+  await runNotifications()
+  return { ok: true }
 })
 
 /* ---------------- Dispatcher ---------------- */

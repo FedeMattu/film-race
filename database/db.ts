@@ -1,15 +1,17 @@
-import { DatabaseSync } from 'node:sqlite'
+// Database: libSQL (SQLite compatibile).
+//  - online (Vercel): Turso, con TURSO_DATABASE_URL e TURSO_AUTH_TOKEN
+//  - in locale: il file database/film-info.db accanto a questo modulo
+import type { Client, InValue } from '@libsql/client'
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 
-let instance: DatabaseSync | null = null
+export type Arg = InValue
+export interface Stmt {
+  sql: string
+  args?: Arg[]
+}
 
-export function getDb(): DatabaseSync {
-  if (instance) return instance
-  // il file del database sta accanto a questo modulo, nella cartella database/
-  const db = new DatabaseSync(path.join(import.meta.dirname, 'film-info.db'))
-  db.exec(`
-    PRAGMA journal_mode = WAL;
-    PRAGMA foreign_keys = ON;
+const SCHEMA = `
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       email TEXT NOT NULL UNIQUE,
@@ -76,7 +78,56 @@ export function getDb(): DatabaseSync {
       sent_at TEXT NOT NULL DEFAULT (datetime('now')),
       PRIMARY KEY (user_id, kind, media_type, tmdb_id)
     );
-  `)
-  instance = db
-  return db
+`
+
+let ready: Promise<Client> | null = null
+
+export const isRemote = () => Boolean(process.env.TURSO_DATABASE_URL)
+
+async function connect(): Promise<Client> {
+  if (isRemote()) {
+    // client solo HTTP (JavaScript puro): è quello che finisce nella funzione Vercel
+    const { createClient } = await import('@libsql/client/web')
+    const c = createClient({ url: process.env.TURSO_DATABASE_URL!, authToken: process.env.TURSO_AUTH_TOKEN })
+    await c.executeMultiple(SCHEMA)
+    return c
+  }
+  // su Vercel il disco è di sola lettura e si azzera: serve per forza Turso
+  if (process.env.VERCEL) throw new Error('Database non configurato: imposta TURSO_DATABASE_URL e TURSO_AUTH_TOKEN su Vercel')
+  // in locale: file SQLite, con il driver nativo
+  const { createClient } = await import('@libsql/client')
+  const c = createClient({ url: pathToFileURL(path.join(import.meta.dirname, 'film-info.db')).href })
+  await c.executeMultiple('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;')
+  await c.executeMultiple(SCHEMA)
+  return c
+}
+
+/** Connessione pronta, con le tabelle create (una volta sola per processo). */
+function conn(): Promise<Client> {
+  ready ??= connect().catch((e) => {
+    ready = null // riprova alla prossima richiesta
+    throw e
+  })
+  return ready
+}
+
+type Row = Record<string, unknown>
+
+export const db = {
+  /** Tutte le righe, come oggetti semplici { colonna: valore }. */
+  async all<T = Row>(sql: string, ...args: Arg[]): Promise<T[]> {
+    const rs = await (await conn()).execute({ sql, args })
+    return rs.rows.map((r) => Object.fromEntries(rs.columns.map((col, i) => [col, r[i]])) as T)
+  },
+  async get<T = Row>(sql: string, ...args: Arg[]): Promise<T | undefined> {
+    return (await db.all<T>(sql, ...args))[0]
+  },
+  async run(sql: string, ...args: Arg[]): Promise<{ changes: number; lastInsertRowid: number }> {
+    const rs = await (await conn()).execute({ sql, args })
+    return { changes: rs.rowsAffected, lastInsertRowid: Number(rs.lastInsertRowid ?? 0) }
+  },
+  /** Più istruzioni in un'unica transazione: o tutte o nessuna. */
+  async batch(stmts: Stmt[]): Promise<void> {
+    if (stmts.length) await (await conn()).batch(stmts.map((s) => ({ sql: s.sql, args: s.args ?? [] })), 'write')
+  },
 }

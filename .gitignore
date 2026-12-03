@@ -22,3 +22,10 @@ dist-ssr
 *.sln
 *.sw?
 
+
+# output di build per Vercel
+.vercel
+
+# file temporanei di SQLite
+*.db-shm
+*.db-wal
