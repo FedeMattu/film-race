@@ -19,7 +19,7 @@ Produzione: `npm run build && npm start` (porta `PORT`, default 3000).
 - **Frontend**: React 19 + react-router, Tailwind CSS 4, font Satoshi (Fontshare). Tema scuro con vetro sfocato, bordi e angoli arrotondati.
 - **Backend** (`server/`): API JSON montate dentro il dev server di Vite (`vite.config.ts`) e servite da `server/index.ts` in produzione.
   La chiave TMDB resta sul server: il browser parla solo con `/api/*`.
-- **Database**: SQLite in `data/film-info.db` (creato automaticamente, ignorato da git).
+- **Struttura**: `frontend/` (React, Vite), `server/` (API Node), `database/` (schema `db.ts` e file SQLite `film-info.db`, creato automaticamente).
 - **Auth**: password con hash `scrypt` + salt, sessione in cookie `HttpOnly` (30 giorni).
 - **Ore di visione**: ogni Mi piace equivale a "visto". La durata è calcolata lato server da TMDB:
   - film → `runtime`

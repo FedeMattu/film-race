@@ -12,7 +12,7 @@ import {
   verifyPassword,
   type User,
 } from './auth.ts'
-import { getDb } from './db.ts'
+import { getDb } from '../database/db.ts'
 import { GENRES, parseGenre, type Genre } from './genres.ts'
 import { HttpError, readJson, sendJson } from './http.ts'
 import { getPrefs, setPrefs, unsubscribe } from './notify.ts'

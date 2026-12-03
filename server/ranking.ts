@@ -1,5 +1,5 @@
 // Classifica degli attori più popolari (dati TMDB) con variazione di posizione rispetto al giorno prima.
-import { getDb } from './db.ts'
+import { getDb } from '../database/db.ts'
 import { HttpError } from './http.ts'
 import { tmdb, type Raw } from './tmdb.ts'
 

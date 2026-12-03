@@ -22,10 +22,15 @@ function apiPlugin(): Plugin {
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   // Chiavi TMDB e SMTP restano solo lato server (niente prefisso VITE_).
-  const env = loadEnv(mode, process.cwd(), ['TMDB_', 'SMTP_', 'MAIL_', 'APP_URL'])
+  const rootDir = fileURLToPath(new URL('.', import.meta.url))
+  const env = loadEnv(mode, rootDir, ['TMDB_', 'SMTP_', 'MAIL_', 'APP_URL'])
   Object.assign(process.env, env)
   return {
+    // il frontend vive in frontend/; la build finisce in dist/ alla radice
+    root: 'frontend',
+    envDir: rootDir,
+    build: { outDir: '../dist', emptyOutDir: true },
     plugins: [react(), tailwindcss(), apiPlugin()],
-    resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+    resolve: { alias: { '@': fileURLToPath(new URL('./frontend/src', import.meta.url)) } },
   }
 })

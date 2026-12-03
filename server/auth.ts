@@ -1,6 +1,6 @@
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
 import type { IncomingMessage } from 'node:http'
-import { getDb } from './db.ts'
+import { getDb } from '../database/db.ts'
 import { HttpError, parseCookies } from './http.ts'
 
 export const SESSION_COOKIE = 'fi_session'

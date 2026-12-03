@@ -3,7 +3,7 @@
 //    vengono inviati a chi ha attivato gli avvisi (un'unica email per giro).
 //  - Watchlist: i titoli in lista da più di una settimana e non ancora visti generano un promemoria (una volta per titolo).
 import { randomBytes } from 'node:crypto'
-import { getDb } from './db.ts'
+import { getDb } from '../database/db.ts'
 import { appUrl, fmtDate, mailConfigured, newReleasesMail, sendMail, watchlistMail, type MailItem } from './mail.ts'
 import { snapshotAll } from './ranking.ts'
 import { tmdb, tmdbConfigured, type Raw } from './tmdb.ts'
