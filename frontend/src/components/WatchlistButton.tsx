@@ -45,7 +45,7 @@ export function WatchlistButton({ type, id, variant = 'icon', className = '' }: 
   if (variant === 'pill') {
     if (seen) {
       return (
-        <span className={`inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-5 py-3 font-bold text-emerald-200 ${className}`}>
+        <span className={`inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-4 py-2.5 text-sm font-bold sm:px-5 sm:py-3 sm:text-base text-emerald-200 ${className}`}>
           <CheckIcon width={18} height={18} /> Già visto
         </span>
       )
@@ -54,7 +54,7 @@ export function WatchlistButton({ type, id, variant = 'icon', className = '' }: 
       <button
         onClick={onClick}
         aria-pressed={saved}
-        className={`inline-flex items-center gap-2 rounded-full border px-5 py-3 font-bold transition-all ${
+        className={`inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-sm font-bold transition-all sm:px-5 sm:py-3 sm:text-base ${
           saved
             ? 'border-amber-300/60 bg-gradient-to-r from-amber-400 to-orange-500 text-zinc-950 shadow-[0_0_30px_-6px] shadow-amber-400'
             : 'border-white/15 bg-white/5 text-white backdrop-blur-md hover:border-amber-300/60 hover:bg-amber-400/10'

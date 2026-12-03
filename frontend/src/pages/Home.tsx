@@ -28,7 +28,7 @@ function Hero() {
 
   return (
     <section className="relative mt-6 overflow-hidden rounded-[2rem] border border-white/10 bg-white/[.03]">
-      <div className="relative min-h-[26rem] sm:min-h-[30rem]">
+      <div className="relative min-h-[24rem] sm:min-h-[30rem]">
         {items.map((m, idx) => (
           <img
             key={m.id}
@@ -38,9 +38,9 @@ function Hero() {
           />
         ))}
         <div className="absolute inset-0 bg-gradient-to-r from-zinc-950 via-zinc-950/75 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-transparent to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/60 to-transparent sm:via-transparent" />
 
-        <div className="relative flex min-h-[26rem] flex-col justify-end gap-5 p-6 sm:min-h-[30rem] sm:p-10">
+        <div className="relative flex min-h-[24rem] flex-col justify-end gap-4 p-5 sm:min-h-[30rem] sm:gap-5 sm:p-10">
           <div className="flex flex-wrap gap-2">
             <span className="rounded-full border border-fuchsia-400/40 bg-fuchsia-500/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-fuchsia-200 backdrop-blur-md">
               In tendenza oggi
@@ -58,16 +58,16 @@ function Hero() {
           </div>
           {item ? (
             <div key={item.id} className="max-w-2xl animate-[rise_.6s_ease]">
-              <h1 className="text-4xl font-black leading-[1.05] tracking-tight sm:text-6xl">{item.title}</h1>
+              <h1 className="text-3xl font-black leading-[1.05] tracking-tight drop-shadow-[0_2px_12px_rgba(0,0,0,.6)] sm:text-6xl">{item.title}</h1>
               <div className="mt-3 flex items-center gap-3 text-sm text-white/70">
                 <RatingRing value={item.vote_average} size={34} />
                 <span>{item.media_type === 'movie' ? 'Film' : 'Serie TV'}</span>
                 <span>·</span>
                 <span>{fmtYear(item.date)}</span>
               </div>
-              <p className="mt-4 line-clamp-3 text-white/75">{item.overview || 'Nessuna trama disponibile in italiano.'}</p>
-              <div className="mt-6 flex flex-wrap items-center gap-3">
-                <Link to={mediaHref(item)} className="rounded-full bg-white px-6 py-3 font-bold text-zinc-950 transition hover:bg-white/90">
+              <p className="mt-3 line-clamp-2 text-sm text-white/80 sm:mt-4 sm:line-clamp-3 sm:text-base">{item.overview || 'Nessuna trama disponibile in italiano.'}</p>
+              <div className="mt-5 flex flex-wrap items-center gap-2 sm:mt-6 sm:gap-3">
+                <Link to={mediaHref(item)} className="rounded-full bg-white px-5 py-2.5 text-sm font-bold text-zinc-950 transition hover:bg-white/90 sm:px-6 sm:py-3 sm:text-base">
                   Scopri di più
                 </Link>
                 <LikeButton type={item.media_type} id={item.id} variant="pill" />
@@ -109,7 +109,7 @@ interface GenreOption {
 function GenreBar({ genres, value, onChange }: { genres: GenreOption[] | null; value: string | null; onChange: (slug: string | null) => void }) {
   // attivo: goccia colorata lucida (come la pillola dei selettori); inattivi: bollicine di vetro
   const chip = (active: boolean) =>
-    `glass-chip shrink-0 rounded-full px-4 py-2 text-sm font-bold ${
+    `glass-chip shrink-0 snap-start whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold ${
       active
         ? 'glass-chip--active bg-gradient-to-r from-fuchsia-500 via-violet-500 to-cyan-500 text-white'
         : 'text-white/70 hover:text-white'
@@ -117,7 +117,8 @@ function GenreBar({ genres, value, onChange }: { genres: GenreOption[] | null; v
   return (
     <div className="-mx-1">
       <LiquidGlass className="liquid-glass--sm" radius={24} bezel={18} refraction={18} blur={1.5}>
-        <div className="flex flex-wrap gap-2 p-2" role="toolbar" aria-label="Filtra per genere">
+        {/* su telefono una riga che scorre di lato invece di 6 righe di bottoni */}
+        <div className="no-scrollbar flex snap-x gap-2 overflow-x-auto p-2 sm:flex-wrap sm:overflow-visible" role="toolbar" aria-label="Filtra per genere">
           <button onClick={() => onChange(null)} aria-pressed={!value} className={chip(!value)}>
             Tutti i generi
           </button>

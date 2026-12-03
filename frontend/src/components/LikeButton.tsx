@@ -41,7 +41,7 @@ export function LikeButton({ type, id, variant = 'icon', className = '' }: Props
       <button
         onClick={onClick}
         aria-pressed={liked}
-        className={`inline-flex items-center gap-2 rounded-full border px-5 py-3 font-bold transition-all ${
+        className={`inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-sm font-bold transition-all sm:px-5 sm:py-3 sm:text-base ${
           liked
             ? 'border-pink-400/60 bg-gradient-to-r from-pink-500 to-rose-500 text-white shadow-[0_0_30px_-6px] shadow-pink-500'
             : 'border-white/15 bg-white/5 text-white backdrop-blur-md hover:border-pink-400/60 hover:bg-pink-500/10'

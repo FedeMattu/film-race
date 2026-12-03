@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '../lib/auth'
 import { api, fmtMinutes, fmtYear, img } from '../lib/api'
-import { ClockIcon, FilmIcon, SearchIcon } from './Icons'
+import { BookmarkIcon, ClockIcon, FilmIcon, HomeIcon, SearchIcon, TrophyIcon, UserIcon } from './Icons'
 import { LiquidGlass } from './LiquidGlass'
 
 export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
@@ -24,8 +24,8 @@ export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
 
 function Logo() {
   return (
-    <Link to="/" className="flex items-center gap-2 text-xl font-black tracking-tight">
-      <img src="/logo.svg" alt="" width={40} height={40} className="h-10 w-10 drop-shadow-[0_0_14px_rgba(179,0,255,.45)]" />
+    <Link to="/" className="flex shrink-0 items-center gap-2 text-lg font-black tracking-tight sm:text-xl">
+      <img src="/logo.svg" alt="" width={40} height={40} className="h-9 w-9 drop-shadow-[0_0_14px_rgba(179,0,255,.45)] sm:h-10 sm:w-10" />
       <span className="bg-gradient-to-r from-white via-fuchsia-200 to-cyan-200 bg-clip-text text-transparent">FilmInfo</span>
     </Link>
   )
@@ -210,7 +210,7 @@ function Navbar() {
   return (
     <header className="sticky top-0 z-40 px-3 pt-3 sm:px-6">
       <LiquidGlass className="mx-auto max-w-7xl">
-      <nav className="flex items-center gap-3 py-2 pl-4 pr-2 sm:gap-6">
+      <nav className="flex items-center gap-3 py-2 pl-3 pr-2 sm:gap-6 sm:pl-4">
         <Logo />
         <div className="hidden items-center gap-1 md:flex">
           <NavLink to="/classifica" className={link}>Classifica</NavLink>
@@ -230,15 +230,12 @@ function Navbar() {
           {/* rimonta il campo quando cambia pagina: vuoto fuori da /cerca, con la query dentro /cerca */}
           <SearchBox key={pathname === '/cerca' ? search : 'empty'} />
         </div>
-        <div className="ml-auto flex items-center gap-2 sm:ml-0">
-          <Link to="/cerca" className="grid h-10 w-10 place-items-center rounded-full border border-white/10 bg-white/5 sm:hidden" aria-label="Cerca">
-            <SearchIcon width={18} height={18} />
-          </Link>
+        <div className="ml-auto flex min-w-0 shrink-0 items-center gap-2 sm:ml-0">
           {!ready ? (
-            <div className="h-10 w-28 animate-pulse rounded-full bg-white/5" />
+            <div className="h-10 w-24 animate-pulse rounded-full bg-white/5 sm:w-28" />
           ) : user ? (
             <Link to="/profilo" className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 py-1 pl-3 pr-1 transition hover:border-violet-400/50">
-              <span className="flex items-center gap-1.5 text-sm font-bold text-cyan-200" title="Ore di visione">
+              <span className="flex items-center gap-1.5 whitespace-nowrap text-sm font-bold text-cyan-200" title="Ore di visione">
                 <ClockIcon width={16} height={16} />
                 {fmtMinutes(minutes)}
               </span>
@@ -246,8 +243,9 @@ function Navbar() {
             </Link>
           ) : (
             <>
-              <Link to="/accedi" className="rounded-full px-4 py-2 text-sm font-bold text-white/80 hover:text-white">Accedi</Link>
-              <Link to="/registrati" className="rounded-full bg-gradient-to-r from-fuchsia-500 to-violet-500 px-4 py-2 text-sm font-bold shadow-[0_0_24px_-6px] shadow-fuchsia-500 transition hover:brightness-110">
+              {/* su mobile "Accedi" è nella barra in basso: in alto resta solo Registrati */}
+              <Link to="/accedi" className="hidden rounded-full px-4 py-2 text-sm font-bold text-white/80 hover:text-white sm:block">Accedi</Link>
+              <Link to="/registrati" className="whitespace-nowrap rounded-full bg-gradient-to-r from-fuchsia-500 to-violet-500 px-4 py-2 text-sm font-bold shadow-[0_0_24px_-6px] shadow-fuchsia-500 transition hover:brightness-110">
                 Registrati
               </Link>
             </>
@@ -256,6 +254,52 @@ function Navbar() {
       </nav>
       </LiquidGlass>
     </header>
+  )
+}
+
+/** Barra in basso su telefono (sotto md): le voci della navbar sono a portata di pollice. */
+function TabBar() {
+  const { user, watchlist } = useAuth()
+  const tab = ({ isActive }: { isActive: boolean }) =>
+    `relative flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-bold transition ${
+      isActive ? 'bg-white/10 text-white' : 'text-white/55 active:bg-white/5'
+    }`
+  return (
+    <nav
+      aria-label="Navigazione principale"
+      className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(.75rem,env(safe-area-inset-bottom))] md:hidden"
+    >
+      <div className="mx-auto flex max-w-md gap-1 rounded-[1.6rem] border border-white/15 bg-zinc-950/80 p-1.5 shadow-[0_12px_40px_-8px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.12)] backdrop-blur-xl backdrop-saturate-150">
+        <NavLink to="/" end className={tab}>
+          <HomeIcon width={20} height={20} /> Home
+        </NavLink>
+        <NavLink to="/cerca" className={tab}>
+          <SearchIcon width={20} height={20} /> Cerca
+        </NavLink>
+        <NavLink to="/classifica" className={tab}>
+          <TrophyIcon width={20} height={20} /> Classifica
+        </NavLink>
+        {user ? (
+          <>
+            <NavLink to="/watchlist" className={tab}>
+              <BookmarkIcon width={20} height={20} /> Da vedere
+              {watchlist.size > 0 && (
+                <span className="absolute right-[calc(50%-1.4rem)] top-1 grid h-4 min-w-4 place-items-center rounded-full bg-gradient-to-r from-amber-400 to-orange-500 px-1 text-[10px] font-black text-zinc-950">
+                  {watchlist.size}
+                </span>
+              )}
+            </NavLink>
+            <NavLink to="/profilo" className={tab}>
+              <UserIcon width={20} height={20} /> Profilo
+            </NavLink>
+          </>
+        ) : (
+          <NavLink to="/accedi" className={tab}>
+            <UserIcon width={20} height={20} /> Accedi
+          </NavLink>
+        )}
+      </div>
+    </nav>
   )
 }
 
@@ -282,12 +326,14 @@ export function Layout() {
       <main className="mx-auto max-w-7xl px-4 pb-20 sm:px-8">
         <Outlet />
       </main>
-      <footer className="mx-auto max-w-7xl px-4 pb-10 text-sm text-white/40 sm:px-8">
+      {/* sotto md lascio spazio alla barra in basso */}
+      <footer className="mx-auto max-w-7xl px-4 pb-28 text-sm text-white/40 sm:px-8 md:pb-10">
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-6">
           <span>FilmInfo · dati e immagini forniti da TMDB</span>
           <span className="text-xs">Questo prodotto usa l’API TMDB ma non è approvato né certificato da TMDB.</span>
         </div>
       </footer>
+      <TabBar />
     </div>
   )
 }
