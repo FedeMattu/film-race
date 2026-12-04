@@ -8,7 +8,7 @@ import { ErrorBox, Rail, Section } from '../components/Section'
 import { LikeButton } from '../components/LikeButton'
 import { WatchlistButton } from '../components/WatchlistButton'
 import { TrailerModal } from '../components/TrailerModal'
-import { ClockIcon, PlayIcon } from '../components/Icons'
+import { ClockIcon, MusicIcon, PlayIcon } from '../components/Icons'
 
 function ProviderRow({ label, list }: { label: string; list: Provider[] }) {
   if (!list.length) return null
@@ -70,6 +70,27 @@ export default function Detail({ type }: { type: MediaType }) {
               <div className="flex items-center gap-2"><RatingRing value={d.vote_average} size={46} /><span className="font-bold text-white/70">Voto<br />utenti</span></div>
               <span className="flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-white/75"><ClockIcon width={16} height={16} />{runtimeLabel}</span>
             </div>
+            {d.composers.length > 0 && (
+              // chi ha scritto la colonna sonora: porta alla sua pagina con la filmografia musicale
+              <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+                <span className="flex items-center gap-1.5 font-bold text-white/55">
+                  <MusicIcon width={16} height={16} className="text-fuchsia-300" /> {d.composers[0]!.job}
+                </span>
+                {d.composers.map((c) => (
+                  <Link
+                    key={c.id}
+                    to={`/persona/${c.id}`}
+                    title={c.job}
+                    className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 py-1 pl-1 pr-3 font-bold text-white/85 transition hover:border-fuchsia-400/50 hover:text-fuchsia-100"
+                  >
+                    <span className="grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-fuchsia-500/40 to-violet-500/40 text-xs font-black">
+                      {c.profile_path ? <img src={img(c.profile_path, 'w185')!} alt="" loading="lazy" className="h-full w-full object-cover" /> : c.name[0]}
+                    </span>
+                    {c.name}
+                  </Link>
+                ))}
+              </div>
+            )}
             <p className="mt-5 max-w-3xl leading-relaxed text-white/80">{d.overview || 'Nessuna trama disponibile in italiano.'}</p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <LikeButton type={d.media_type} id={d.id} variant="pill" />

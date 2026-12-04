@@ -12,6 +12,9 @@ type Sort = 'recent' | 'rating'
 
 const PAGE_SIZE = 18
 
+// reparti di TMDB in italiano
+const DEPARTMENTS: Record<string, string> = { Acting: 'Recitazione', Sound: 'Musica', Directing: 'Regia', Writing: 'Sceneggiatura', Production: 'Produzione', Camera: 'Fotografia', Editing: 'Montaggio', Art: 'Scenografia', 'Costume & Make-Up': 'Costumi e trucco', 'Visual Effects': 'Effetti visivi', Crew: 'Troupe', Lighting: 'Luci' }
+
 function fmtDate(d: string) {
   return new Date(d).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })
 }
@@ -82,7 +85,7 @@ export default function Person() {
           <div className="min-w-0">
             {p.known_for_department && (
               <span className="rounded-full border border-violet-400/40 bg-violet-500/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-violet-200">
-                {p.known_for_department === 'Acting' ? 'Recitazione' : p.known_for_department}
+                {DEPARTMENTS[p.known_for_department] ?? p.known_for_department}
               </span>
             )}
             <h1 className="mt-4 text-4xl font-black tracking-tight sm:text-5xl">{p.name}</h1>

@@ -202,12 +202,58 @@ route('GET', '/api/suggest', async ({ query }) => {
 
 /* ---------------- Dettaglio ---------------- */
 
+/* Musiche: i ruoli di TMDB (reparto Sound), dal più specifico. "Music" da solo è spesso il compositore nei film vecchi. */
+const MUSIC_JOBS: Record<string, string> = {
+  'Original Music Composer': 'Musiche originali',
+  Composer: 'Compositore',
+  Music: 'Musiche',
+  'Main Title Theme Composer': 'Sigla',
+  'Songs': 'Canzoni',
+}
+const JOB_IT: Record<string, string> = {
+  ...MUSIC_JOBS,
+  Director: 'Regia',
+  Screenplay: 'Sceneggiatura',
+  Writer: 'Sceneggiatura',
+  Producer: 'Produzione',
+  'Executive Producer': 'Produzione esecutiva',
+  'Director of Photography': 'Fotografia',
+  Editor: 'Montaggio',
+  'Music Supervisor': 'Supervisione musicale',
+  Novel: 'Romanzo',
+  Creator: 'Ideatore',
+}
+const jobIt = (job: string) => JOB_IT[job] ?? job
+
+/** Compositori del titolo: per le serie uso aggregate_credits (tutte le stagioni), che ha più ruoli per persona. */
+function composers(d: Raw, type: MediaType) {
+  const out = new Map<number, { id: number; name: string; profile_path: string | null; job: string; rank: number }>()
+  const order = Object.keys(MUSIC_JOBS)
+  const crew: Raw[] = type === 'tv' ? [...(d.aggregate_credits?.crew ?? []), ...(d.credits?.crew ?? [])] : (d.credits?.crew ?? [])
+  for (const c of crew) {
+    const jobs: string[] = c.jobs ? c.jobs.map((j: Raw) => j.job) : [c.job]
+    for (const job of jobs) {
+      const rank = order.indexOf(job)
+      if (rank < 0) continue
+      const prev = out.get(c.id)
+      if (!prev || rank < prev.rank) out.set(c.id, { id: c.id, name: c.name, profile_path: c.profile_path ?? null, job: MUSIC_JOBS[job]!, rank })
+    }
+  }
+  const list = [...out.values()].sort((a, b) => a.rank - b.rank)
+  // se c'è un compositore vero e proprio, i ruoli secondari (canzoni, sigla) restano fuori
+  const best = list[0]?.rank ?? 99
+  return list
+    .filter((c) => c.rank <= Math.max(best, 2))
+    .slice(0, 3)
+    .map(({ rank: _rank, ...c }) => c)
+}
+
 route('GET', '/api/media/:type/:id', async ({ req, params }) => {
   const type = mediaType(params.type)
   const id = Number(params.id)
   if (!Number.isInteger(id)) throw new HttpError(400, 'ID non valido')
   const d: Raw = await tmdb(`/${type}/${id}`, {
-    append_to_response: 'videos,credits,watch/providers,recommendations',
+    append_to_response: `videos,credits,watch/providers,recommendations${type === 'tv' ? ',aggregate_credits' : ''}`,
     include_video_language: 'it,en,null',
   })
   const base = normalize(d, type)!
@@ -231,6 +277,7 @@ route('GET', '/api/media/:type/:id', async ({ req, params }) => {
       character: c.character ?? '',
       profile_path: c.profile_path ?? null,
     })),
+    composers: composers(d, type),
     providers: providers
       ? {
           link: providers.link as string,
@@ -263,12 +310,16 @@ route('GET', '/api/person/:id', async ({ params }) => {
 
   // una persona può comparire più volte nello stesso titolo (più ruoli, episodi): unisco i personaggi
   const byKey = new Map<string, MediaItem & { character: string; episodes: number | null; votes: number }>()
-  for (const c of p.combined_credits?.cast ?? []) {
+  // attori: i ruoli interpretati; gli altri (es. compositori): i lavori del loro reparto, con il mestiere al posto del personaggio
+  const dept: string | null = p.known_for_department ?? null
+  const crew = ((p.combined_credits?.crew ?? []) as Raw[]).filter((c) => c.department === dept)
+  const useCrew = dept !== 'Acting' && crew.length > 0
+  for (const c of useCrew ? crew : (p.combined_credits?.cast ?? [])) {
     const m = normalize(c)
     if (!m) continue
     const key = `${m.media_type}:${m.id}`
     const prev = byKey.get(key)
-    const character: string = c.character ?? ''
+    const character: string = useCrew ? jobIt(c.job ?? '') : (c.character ?? '')
     if (prev) {
       if (character && !prev.character.split(' / ').includes(character)) {
         prev.character = prev.character ? `${prev.character} / ${character}` : character

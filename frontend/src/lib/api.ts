@@ -31,6 +31,8 @@ export interface MediaDetail extends MediaItem {
   status: string | null
   trailer: { key: string; name: string } | null
   cast: { id: number; name: string; character: string; profile_path: string | null }[]
+  /** compositori della colonna sonora (da TMDB), al massimo 3 */
+  composers: { id: number; name: string; profile_path: string | null; job: string }[]
   providers: { link: string; free: Provider[]; flatrate: Provider[]; rent: Provider[]; buy: Provider[] } | null
   recommendations: MediaItem[]
   liked: boolean
