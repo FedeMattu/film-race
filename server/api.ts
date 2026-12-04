@@ -17,6 +17,7 @@ import { GENRES, parseGenre, type Genre } from './genres.ts'
 import { HttpError, readJson, sendJson } from './http.ts'
 import { getPrefs, runNotifications, setPrefs, unsubscribe } from './notify.ts'
 import { getRanking, parseGender, parsePeriod } from './ranking.ts'
+import { requestPasswordReset, resetPassword, resetTokenValid } from './reset.ts'
 import { normalize, normalizeList, pickTrailer, runtimeMinutes, tmdb, tmdbConfigured, type MediaItem, type MediaType, type Raw } from './tmdb.ts'
 
 type Handler = (ctx: Ctx) => Promise<unknown> | unknown
@@ -333,6 +334,24 @@ route('POST', '/api/auth/login', async ({ req, setHeader }) => {
   }
   setHeader('set-cookie', (await createSession(row.id)).cookie)
   return { user: publicUser(row), ...(await likesSummary(row.id)) }
+})
+
+// password dimenticata: risponde sempre ok, che l'email sia registrata o no
+route('POST', '/api/auth/forgot', async ({ req }) => {
+  await requestPasswordReset((await readJson(req)).email)
+  return { ok: true }
+})
+
+// il token viaggia nel corpo (POST), non nell'indirizzo: così non finisce nei log
+route('POST', '/api/auth/reset/check', async ({ req }) => ({ valid: await resetTokenValid((await readJson(req)).token) }))
+
+route('POST', '/api/auth/reset', async ({ req, setHeader }) => {
+  const body = await readJson(req)
+  const userId = await resetPassword(body.token, body.password)
+  // nuova password impostata: entro direttamente (le altre sessioni sono state chiuse)
+  setHeader('set-cookie', (await createSession(userId)).cookie)
+  const user = (await db.get<User>('SELECT id, email, name, created_at FROM users WHERE id = ?', userId))!
+  return { user: publicUser(user), ...(await likesSummary(userId)) }
 })
 
 route('POST', '/api/auth/logout', async ({ req, setHeader }) => {

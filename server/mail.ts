@@ -104,7 +104,7 @@ function itemRow(it: MailItem, accent: string, cta: string) {
   </td></tr>`
 }
 
-function layout(opts: { preheader: string; badge: string; gradient: string; title: string; intro: string; rows: string; footer: string; unsubscribeUrl: string }) {
+function layout(opts: { preheader: string; badge: string; gradient: string; title: string; intro: string; rows: string; footer: string; unsubscribeUrl?: string }) {
   return `<!doctype html>
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>${esc(opts.title)}</title></head>
 <body style="margin:0;padding:0;background:#09090b">
@@ -130,7 +130,12 @@ function layout(opts: { preheader: string; badge: string; gradient: string; titl
     </td></tr>
     <tr><td style="padding:18px 8px 0;font-family:${FONT};font-size:12px;line-height:1.6;color:#71717a;text-align:center">
       ${opts.footer}<br>
-      <a href="${opts.unsubscribeUrl}" style="color:#a1a1aa">Non voglio più ricevere queste email</a> &middot; <a href="${appUrl()}/profilo" style="color:#a1a1aa">Gestisci le notifiche</a><br>
+      ${
+        // le email di servizio (es. reset password) non hanno link per disiscriversi
+        opts.unsubscribeUrl
+          ? `<a href="${opts.unsubscribeUrl}" style="color:#a1a1aa">Non voglio più ricevere queste email</a> &middot; <a href="${appUrl()}/profilo" style="color:#a1a1aa">Gestisci le notifiche</a><br>`
+          : ''
+      }
       Dati e immagini forniti da TMDB.
     </td></tr>
   </table>
@@ -178,4 +183,30 @@ export function watchlistMail(to: string, name: string, items: MailItem[], unsub
     `Disiscriviti: ${unsubscribeUrl}`,
   ].join('\n')
   return { to, subject, html, text, unsubscribeUrl }
+}
+
+/** Email con il link per scegliere una nuova password (valido 1 ora, una sola volta). */
+export function resetPasswordMail(to: string, name: string, url: string): Mail {
+  const html = layout({
+    preheader: 'Il link per scegliere una nuova password vale 1 ora.',
+    badge: 'Sicurezza',
+    gradient: 'linear-gradient(90deg,#22d3ee,#a78bfa)',
+    title: 'Reimposta la password',
+    intro: `Ciao ${esc(name)}, abbiamo ricevuto una richiesta per cambiare la password del tuo account FilmInfo. Premi il pulsante per sceglierne una nuova: il link vale <b style="color:#fafafa">1 ora</b> e si può usare una volta sola.`,
+    rows: `
+  <tr><td style="padding:0 0 22px;font-family:${FONT}">
+    <a href="${esc(url)}" style="display:inline-block;padding:13px 24px;border-radius:999px;background:linear-gradient(90deg,#d946ef,#8b5cf6,#06b6d4);color:#ffffff;font-size:15px;font-weight:800;text-decoration:none">Scegli una nuova password</a>
+    <p style="margin:18px 0 0;font-size:12px;line-height:1.6;color:#71717a">Se il pulsante non funziona, copia questo indirizzo nel browser:<br><a href="${esc(url)}" style="color:#a1a1aa;word-break:break-all">${esc(url)}</a></p>
+  </td></tr>`,
+    footer: 'Non sei stato tu? Ignora questa email: la tua password resta quella di prima.',
+  })
+  const text = [
+    `Ciao ${name},`,
+    '',
+    'Per scegliere una nuova password del tuo account FilmInfo apri questo link (vale 1 ora, una sola volta):',
+    url,
+    '',
+    'Non sei stato tu? Ignora questa email: la tua password resta quella di prima.',
+  ].join('\n')
+  return { to, subject: 'Reimposta la password di FilmInfo', html, text }
 }

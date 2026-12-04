@@ -8,7 +8,7 @@ import Person from './pages/Person'
 import Watchlist from './pages/Watchlist'
 import Ranking from './pages/Ranking'
 import Profile from './pages/Profile'
-import { Login, Register } from './pages/Auth'
+import { ForgotPassword, Login, Register, ResetPassword } from './pages/Auth'
 
 function NotFound() {
   return (
@@ -35,6 +35,8 @@ export default function App() {
             <Route path="cerca" element={<Search />} />
             <Route path="accedi" element={<Login />} />
             <Route path="registrati" element={<Register />} />
+            <Route path="password-dimenticata" element={<ForgotPassword />} />
+            <Route path="reimposta-password" element={<ResetPassword />} />
             <Route path="profilo" element={<Profile />} />
             <Route path="watchlist" element={<Watchlist />} />
             <Route path="classifica" element={<Ranking />} />

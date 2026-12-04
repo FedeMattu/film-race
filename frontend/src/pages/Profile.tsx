@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { Link, Navigate } from 'react-router'
+import { Link, Navigate, useLocation } from 'react-router'
 import { api, fmtMinutes, img, mediaHref, type LikedItem, type User } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { Avatar } from '../components/Layout'
@@ -33,6 +33,8 @@ export default function Profile() {
   // la pagina torna a 1 quando cambia il filtro
   const [pageState, setPageState] = useState({ key: filter as string, page: 1 })
   const likesRef = useRef<HTMLElement>(null)
+  // arrivo dal link "password dimenticata": confermo che la nuova password è attiva
+  const passwordChanged = Boolean((useLocation().state as { passwordChanged?: boolean } | null)?.passwordChanged)
 
   // ricarica l'elenco quando cambiano i like (es. tolto un cuore da questa pagina)
   const likesKey = [...likedKeys].sort().join(',')
@@ -81,6 +83,11 @@ export default function Profile() {
 
   return (
     <div className="space-y-10 pt-8">
+      {passwordChanged && (
+        <p role="status" className="rounded-2xl border border-emerald-400/30 bg-emerald-500/10 px-5 py-3 text-sm font-bold text-emerald-200">
+          Password aggiornata. Sei dentro, e gli altri dispositivi sono stati disconnessi.
+        </p>
+      )}
       <section className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-white/[.04] p-6 backdrop-blur-2xl sm:p-10">
         <div className="absolute -right-20 -top-24 h-72 w-72 rounded-full bg-gradient-to-br from-fuchsia-500/40 to-cyan-400/30 blur-3xl" />
         {/* telefono: tutto in colonna e centrato; da sm in su: avatar, dati e "Esci" sulla stessa riga */}

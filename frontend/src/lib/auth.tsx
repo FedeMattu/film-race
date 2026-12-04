@@ -10,6 +10,8 @@ interface AuthState {
   login: (email: string, password: string) => Promise<void>
   register: (name: string, email: string, password: string, emails?: boolean) => Promise<void>
   logout: () => Promise<void>
+  /** nuova password dal link ricevuto via email: poi l'utente è già dentro */
+  resetPassword: (token: string, password: string) => Promise<void>
   isLiked: (type: MediaType, id: number) => boolean
   toggleLike: (type: MediaType, id: number) => Promise<void>
   isInWatchlist: (type: MediaType, id: number) => boolean
@@ -42,6 +44,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const register = useCallback(async (name: string, email: string, password: string, emails = false) => {
     setSession(await api<Session>('/api/auth/register', { method: 'POST', json: { name, email, password, emails } }))
+  }, [])
+
+  const resetPassword = useCallback(async (token: string, password: string) => {
+    setSession(await api<Session>('/api/auth/reset', { method: 'POST', json: { token, password } }))
   }, [])
 
   const logout = useCallback(async () => {
@@ -103,13 +109,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login,
       register,
       logout,
+      resetPassword,
       isLiked,
       toggleLike,
       isInWatchlist,
       toggleWatchlist,
       setUser,
     }),
-    [session, likes, watchlist, ready, login, register, logout, isLiked, toggleLike, isInWatchlist, toggleWatchlist, setUser],
+    [session, likes, watchlist, ready, login, register, logout, resetPassword, isLiked, toggleLike, isInWatchlist, toggleWatchlist, setUser],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

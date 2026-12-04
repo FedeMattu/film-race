@@ -30,6 +30,7 @@ const TABLES = [
   'known_upcoming',
   'ranking_snapshots',
   'email_log',
+  'password_resets',
 ] as const
 
 function schema(pg: boolean) {
@@ -101,6 +102,13 @@ function schema(pg: boolean) {
       tmdb_id INTEGER NOT NULL,
       sent_at TEXT NOT NULL DEFAULT ${NOW},
       PRIMARY KEY (user_id, kind, media_type, tmdb_id)
+    );
+    -- link "password dimenticata": salvo solo l'impronta SHA-256 del token, mai il token
+    CREATE TABLE IF NOT EXISTS password_resets (
+      token_hash TEXT PRIMARY KEY,
+      user_id ${BIG} NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_ms ${BIG} NOT NULL,
+      expires_ms ${BIG} NOT NULL
     );
   `
   // Supabase espone le tabelle di "public" anche via API REST con la chiave pubblica (anon):
