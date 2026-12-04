@@ -90,3 +90,15 @@ export const MusicIcon = (p: P) => (
     <circle cx="18" cy="16" r="3" />
   </svg>
 )
+export const PinIcon = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21Z" />
+    <circle cx="12" cy="9.5" r="2.5" />
+  </svg>
+)
+export const GlobeIcon = (p: P) => (
+  <svg {...base} {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+  </svg>
+)

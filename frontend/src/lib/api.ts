@@ -38,6 +38,16 @@ export interface MediaDetail extends MediaItem {
   liked: boolean
 }
 
+/** Luoghi da Wikidata: country è il paese quando il luogo non è già un paese */
+export interface Place {
+  name: string
+  country: string | null
+}
+export interface Locations {
+  filmed: Place[]
+  setting: Place[]
+}
+
 export interface PersonCredit extends MediaItem {
   character: string
   episodes: number | null

@@ -18,6 +18,7 @@ import { HttpError, readJson, sendJson } from './http.ts'
 import { getPrefs, runNotifications, setPrefs, unsubscribe } from './notify.ts'
 import { getRanking, parseGender, parsePeriod } from './ranking.ts'
 import { requestPasswordReset, resetPassword, resetTokenValid } from './reset.ts'
+import { filmLocations } from './locations.ts'
 import { normalize, normalizeList, pickTrailer, runtimeMinutes, tmdb, tmdbConfigured, type MediaItem, type MediaType, type Raw } from './tmdb.ts'
 
 type Handler = (ctx: Ctx) => Promise<unknown> | unknown
@@ -290,6 +291,15 @@ route('GET', '/api/media/:type/:id', async ({ req, params }) => {
     recommendations: normalizeList(d.recommendations?.results ?? [], type).slice(0, 16),
     liked,
   }
+})
+
+// dove è stato girato / ambientato (Wikidata): chiamata a parte, così la scheda non aspetta Wikidata
+route('GET', '/api/media/:type/:id/locations', async ({ params }) => {
+  const type = mediaType(params.type)
+  const id = Number(params.id)
+  if (!Number.isInteger(id)) throw new HttpError(400, 'ID non valido')
+  const ids: Raw = await tmdb(`/${type}/${id}/external_ids`, {}, 24 * 60 * 60_000)
+  return filmLocations(ids.wikidata_id)
 })
 
 /* ---------------- Classifica attori ---------------- */

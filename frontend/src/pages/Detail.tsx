@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
-import { fmtMinutes, fmtYear, img, type MediaDetail, type MediaType, type Provider } from '../lib/api'
+import { fmtMinutes, fmtYear, img, type Locations, type MediaDetail, type MediaType, type Place, type Provider } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useFetch } from '../lib/useFetch'
 import { MediaCard, RatingRing } from '../components/MediaCard'
@@ -8,7 +8,7 @@ import { ErrorBox, Rail, Section } from '../components/Section'
 import { LikeButton } from '../components/LikeButton'
 import { WatchlistButton } from '../components/WatchlistButton'
 import { TrailerModal } from '../components/TrailerModal'
-import { ClockIcon, MusicIcon, PlayIcon } from '../components/Icons'
+import { ClockIcon, GlobeIcon, MusicIcon, PinIcon, PlayIcon } from '../components/Icons'
 
 function ProviderRow({ label, list }: { label: string; list: Provider[] }) {
   if (!list.length) return null
@@ -20,6 +20,35 @@ function ProviderRow({ label, list }: { label: string; list: Provider[] }) {
           <img key={p.provider_id} src={img(p.logo_path, 'w185')!} alt={p.provider_name} title={p.provider_name} className="h-11 w-11 rounded-xl border border-white/10" />
         ))}
       </div>
+    </div>
+  )
+}
+
+function PlaceRow({ icon, label, places }: { icon: ReactNode; label: string; places: Place[] }) {
+  if (!places.length) return null
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-sm">
+      <span className="flex items-center gap-1.5 font-bold text-white/55">
+        {icon} {label}
+      </span>
+      {places.map((p) => (
+        <span key={p.name + (p.country ?? '')} className="rounded-full border border-white/10 bg-white/5 px-3 py-1 font-bold text-white/85">
+          {p.name}
+          {p.country && <span className="font-medium text-white/45"> · {p.country}</span>}
+        </span>
+      ))}
+    </div>
+  )
+}
+
+/** Dove è stato girato e dove è ambientato (Wikidata): arriva dopo il resto della scheda e compare solo se c'è. */
+function LocationRows({ type, id }: { type: MediaType; id: number }) {
+  const { data } = useFetch<Locations>(`/api/media/${type}/${id}/locations`)
+  if (!data || (!data.filmed.length && !data.setting.length)) return null
+  return (
+    <div className="mt-3 space-y-2 [animation:rise_.5s_ease]">
+      <PlaceRow icon={<PinIcon width={16} height={16} className="text-cyan-300" />} label="Girato a" places={data.filmed} />
+      <PlaceRow icon={<GlobeIcon width={16} height={16} className="text-amber-300" />} label="Ambientato a" places={data.setting} />
     </div>
   )
 }
@@ -91,6 +120,7 @@ export default function Detail({ type }: { type: MediaType }) {
                 ))}
               </div>
             )}
+            <LocationRows type={d.media_type} id={d.id} />
             <p className="mt-5 max-w-3xl leading-relaxed text-white/80">{d.overview || 'Nessuna trama disponibile in italiano.'}</p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <LikeButton type={d.media_type} id={d.id} variant="pill" />
