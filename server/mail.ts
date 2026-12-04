@@ -37,16 +37,13 @@ export const PRODUCTION_URL = 'https://film-race.vercel.app'
 const isLocal = (u: string) => /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/i.test(u)
 
 /**
- * Base dei link nelle email (reset password, schede, disiscrizione).
- *  - online (Vercel, anche nelle anteprime): sempre il sito di produzione; APP_URL vale solo se è un dominio
- *    pubblico (es. un dominio tuo), mai un indirizzo localhost copiato da .env.example
- *  - in locale: APP_URL oppure il dev server, dove vive il database locale con i token
+ * Base dei link nelle email (reset password, schede, disiscrizione): sempre il sito di produzione,
+ * anche quando l'email parte dal PC o da un'anteprima di Vercel.
+ * APP_URL vale solo se è un dominio pubblico (es. un dominio tuo), mai un indirizzo localhost.
  */
 export function appUrl(): string {
   const configured = (process.env.APP_URL ?? '').trim()
-  const url = process.env.VERCEL
-    ? configured && !isLocal(configured) ? configured : PRODUCTION_URL
-    : configured || 'http://localhost:5173'
+  const url = configured && !isLocal(configured) ? configured : PRODUCTION_URL
   return url.replace(/\/$/, '')
 }
 

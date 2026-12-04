@@ -33,11 +33,13 @@ export async function requestPasswordReset(rawEmail: unknown): Promise<void> {
     { sql: 'INSERT INTO password_resets (token_hash, user_id, created_ms, expires_ms) VALUES (?, ?, ?, ?)', args: [digest(token), user.id, now, now + TTL_MS] },
   ])
 
-  const url = `${appUrl()}/reimposta-password?token=${token}`
+  const path = `/reimposta-password?token=${token}`
   if (devLog) {
-    console.log(`[reset] SMTP non configurato. Link per ${user.email}: ${url}`)
+    // nessuna email: il link nel terminale punta al dev server, dove vive il database locale con il token
+    console.log(`[reset] SMTP non configurato. Link per ${user.email}: http://localhost:5173${path}`)
     return
   }
+  const url = appUrl() + path
   try {
     await sendMail(resetPasswordMail(user.email, user.name, url))
   } catch (e) {
