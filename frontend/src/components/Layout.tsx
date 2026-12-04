@@ -360,6 +360,9 @@ function TabBar() {
   )
 }
 
+/** Indirizzo per richieste di aiuto, mostrato nel footer. */
+const SUPPORT_EMAIL = 'fedeck97@gmail.com'
+
 function Backdrop() {
   return (
     <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden>
@@ -387,7 +390,13 @@ export function Layout() {
       <footer className="mx-auto max-w-7xl px-4 pb-28 text-sm text-white/40 sm:px-8 md:pb-10">
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-6">
           <span>FilmInfo · dati e immagini forniti da TMDB</span>
-          <span className="text-xs">Questo prodotto usa l’API TMDB ma non è approvato né certificato da TMDB.</span>
+          <span>
+            Supporto:{' '}
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="font-bold text-white/70 underline decoration-white/25 underline-offset-4 transition hover:text-fuchsia-200 hover:decoration-fuchsia-300/60">
+              {SUPPORT_EMAIL}
+            </a>
+          </span>
+          <span className="text-xs">Questo prodotto usa l’API TMDB.</span>
         </div>
       </footer>
       <TabBar />
