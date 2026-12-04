@@ -31,9 +31,24 @@ const LOGO_CID = 'logo@filminfo'
 // accanto a questo modulo: server/ in locale, la cartella della funzione su Vercel
 const LOGO_PATH = path.join(import.meta.dirname, 'logo-email.png')
 
-// su Vercel, se APP_URL non è impostato, uso il dominio di produzione del progetto
-const vercelUrl = () => (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '')
-export const appUrl = () => (process.env.APP_URL || vercelUrl() || 'http://localhost:5173').replace(/\/$/, '')
+/** Indirizzo del sito in produzione: è quello che finisce nei link delle email inviate online. */
+export const PRODUCTION_URL = 'https://film-race.vercel.app'
+
+const isLocal = (u: string) => /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/i.test(u)
+
+/**
+ * Base dei link nelle email (reset password, schede, disiscrizione).
+ *  - online (Vercel, anche nelle anteprime): sempre il sito di produzione; APP_URL vale solo se è un dominio
+ *    pubblico (es. un dominio tuo), mai un indirizzo localhost copiato da .env.example
+ *  - in locale: APP_URL oppure il dev server, dove vive il database locale con i token
+ */
+export function appUrl(): string {
+  const configured = (process.env.APP_URL ?? '').trim()
+  const url = process.env.VERCEL
+    ? configured && !isLocal(configured) ? configured : PRODUCTION_URL
+    : configured || 'http://localhost:5173'
+  return url.replace(/\/$/, '')
+}
 
 export interface Mail {
   to: string

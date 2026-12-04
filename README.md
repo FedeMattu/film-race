@@ -39,7 +39,7 @@ da sole alla prima richiesta, con RLS attivo: le API pubbliche di Supabase non p
    | `POSTGRES_URL` (o `DATABASE_URL`) | la stringa del passo 1 |
    | `CRON_SECRET` | una stringa casuale lunga (protegge `/api/cron`) |
    | `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | per le email: notifiche e link "password dimenticata" (senza, online il reset non funziona) |
-   | `APP_URL` | facoltativa: l'indirizzo pubblico, se usi un dominio tuo |
+   | `APP_URL` | facoltativa: solo se usi un dominio tuo. Senza, online i link nelle email (anche "reimposta password") portano a https://film-race.vercel.app; un valore localhost viene ignorato |
 
 5. **Deploy** (o *Redeploy* dopo aver cambiato le variabili). Ogni `git push` su `main` ripubblica.
 
