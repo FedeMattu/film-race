@@ -27,7 +27,7 @@ async function getTransporter(): Promise<Transporter> {
   return transporter
 }
 
-const LOGO_CID = 'logo@filminfo'
+const LOGO_CID = 'logo@fm-film'
 // accanto a questo modulo: server/ in locale, la cartella della funzione su Vercel
 const LOGO_PATH = path.join(import.meta.dirname, 'logo-email.png')
 
@@ -64,7 +64,7 @@ export async function sendMail(m: Mail) {
     text: m.text,
     ...(m.unsubscribeUrl ? { list: { unsubscribe: m.unsubscribeUrl } } : {}),
     // logo allegato come immagine inline (Gmail non mostra SVG né immagini su localhost)
-    attachments: [{ filename: 'filminfo.png', path: LOGO_PATH, cid: LOGO_CID, contentDisposition: 'inline' }],
+    attachments: [{ filename: 'fm-film.png', path: LOGO_PATH, cid: LOGO_CID, contentDisposition: 'inline' }],
   })
 }
 
@@ -127,7 +127,7 @@ function layout(opts: { preheader: string; badge: string; gradient: string; titl
     <tr><td style="padding:0 4px 18px;font-family:${FONT}">
       <a href="${appUrl()}" style="text-decoration:none;color:#fafafa;font-size:20px;font-weight:900">
         <img src="cid:${LOGO_CID}" width="36" height="36" alt="" style="display:inline-block;width:36px;height:36px;border:0;vertical-align:middle">
-        <span style="vertical-align:middle;margin-left:8px">FilmInfo</span>
+        <span style="vertical-align:middle;margin-left:8px">FM-Film</span>
       </a>
     </td></tr>
     <tr><td style="border-radius:28px;border:1px solid #2e2e35;background:#111114;background-image:radial-gradient(circle at 100% 0%,rgba(217,70,239,.22),transparent 55%),radial-gradient(circle at 0% 100%,rgba(34,211,238,.14),transparent 50%);padding:28px 22px 14px">
@@ -204,7 +204,7 @@ export function resetPasswordMail(to: string, name: string, url: string): Mail {
     badge: 'Sicurezza',
     gradient: 'linear-gradient(90deg,#22d3ee,#a78bfa)',
     title: 'Reimposta la password',
-    intro: `Ciao ${esc(name)}, abbiamo ricevuto una richiesta per cambiare la password del tuo account FilmInfo. Premi il pulsante per sceglierne una nuova: il link vale <b style="color:#fafafa">1 ora</b> e si può usare una volta sola.`,
+    intro: `Ciao ${esc(name)}, abbiamo ricevuto una richiesta per cambiare la password del tuo account FM-Film. Premi il pulsante per sceglierne una nuova: il link vale <b style="color:#fafafa">1 ora</b> e si può usare una volta sola.`,
     rows: `
   <tr><td style="padding:0 0 22px;font-family:${FONT}">
     <a href="${esc(url)}" style="display:inline-block;padding:13px 24px;border-radius:999px;background:linear-gradient(90deg,#d946ef,#8b5cf6,#06b6d4);color:#ffffff;font-size:15px;font-weight:800;text-decoration:none">Scegli una nuova password</a>
@@ -215,10 +215,10 @@ export function resetPasswordMail(to: string, name: string, url: string): Mail {
   const text = [
     `Ciao ${name},`,
     '',
-    'Per scegliere una nuova password del tuo account FilmInfo apri questo link (vale 1 ora, una sola volta):',
+    'Per scegliere una nuova password del tuo account FM-Film apri questo link (vale 1 ora, una sola volta):',
     url,
     '',
     'Non sei stato tu? Ignora questa email: la tua password resta quella di prima.',
   ].join('\n')
-  return { to, subject: 'Reimposta la password di FilmInfo', html, text }
+  return { to, subject: 'Reimposta la password di FM-Film', html, text }
 }

@@ -27,7 +27,7 @@ function Logo() {
   return (
     <Link to="/" className="flex shrink-0 items-center gap-2 text-lg font-black tracking-tight sm:text-xl">
       <img src="/logo.svg" alt="" width={40} height={40} className="h-9 w-9 drop-shadow-[0_0_14px_rgba(179,0,255,.45)] sm:h-10 sm:w-10" />
-      <span className="bg-gradient-to-r from-white via-fuchsia-200 to-cyan-200 bg-clip-text text-transparent">FilmInfo</span>
+      <span className="bg-gradient-to-r from-white via-fuchsia-200 to-cyan-200 bg-clip-text text-transparent">FM-Film</span>
     </Link>
   )
 }
@@ -389,7 +389,7 @@ export function Layout() {
       {/* sotto md lascio spazio alla barra in basso */}
       <footer className="mx-auto max-w-7xl px-4 pb-28 text-sm text-white/40 sm:px-8 md:pb-10">
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-6">
-          <span>FilmInfo · dati e immagini forniti da TMDB</span>
+          <span>FM-Film · dati e immagini forniti da TMDB</span>
           <span>
             Supporto:{' '}
             <a href={`mailto:${SUPPORT_EMAIL}`} className="font-bold text-white/70 underline decoration-white/25 underline-offset-4 transition hover:text-fuchsia-200 hover:decoration-fuchsia-300/60">

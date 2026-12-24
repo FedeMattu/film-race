@@ -1,4 +1,4 @@
-# FilmInfo
+# FM-Film
 
 Sito per scoprire film e serie TV con i dati di [TMDB](https://www.themoviedb.org/):
 home con **Ultimi trailer**, **Cosa è popolare** e **Visione gratuita**, ricerca, pagine di dettaglio,

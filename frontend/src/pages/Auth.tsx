@@ -171,7 +171,7 @@ export function ForgotPassword() {
         title="Controlla la posta"
         subtitle={
           <>
-            Se <b className="text-white/85">{sentTo}</b> è registrata su FilmInfo, ti abbiamo appena mandato un link per scegliere una nuova password. Vale 1 ora.
+            Se <b className="text-white/85">{sentTo}</b> è registrata su FM-Film, ti abbiamo appena mandato un link per scegliere una nuova password. Vale 1 ora.
           </>
         }
         footer={<Link to="/accedi" className={linkCls}>Torna all’accesso</Link>}

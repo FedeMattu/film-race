@@ -47,5 +47,5 @@ const server = createServer(async (req, res) => {
 })
 
 const port = Number(process.env.PORT ?? 3000)
-server.listen(port, () => console.log(`FilmInfo in ascolto su http://localhost:${port}`))
+server.listen(port, () => console.log(`FM-Film in ascolto su http://localhost:${port}`))
 startNotifier()

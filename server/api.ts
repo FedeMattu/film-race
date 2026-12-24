@@ -528,7 +528,7 @@ route('GET', '/api/email/unsubscribe', async ({ res, query }) => {
   const ok = await unsubscribe(query.get('token') ?? '', query.get('kind') ?? 'all')
   const msg = ok ? 'Fatto: non riceverai più queste email.' : 'Link non valido.'
   res.writeHead(ok ? 200 : 400, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' })
-  res.end(`<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FilmInfo · Email</title>
+  res.end(`<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FM-Film · Email</title>
 <body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#09090b;color:#fafafa;font-family:Segoe UI,Roboto,Arial,sans-serif">
 <div style="max-width:420px;margin:16px;padding:32px;border:1px solid #2e2e35;border-radius:28px;background:#111114;text-align:center">
 <h1 style="margin:0 0 8px;font-size:24px">${msg}</h1>
