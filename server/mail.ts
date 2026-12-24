@@ -32,7 +32,7 @@ const LOGO_CID = 'logo@filminfo'
 const LOGO_PATH = path.join(import.meta.dirname, 'logo-email.png')
 
 /** Indirizzo del sito in produzione: è quello che finisce nei link delle email inviate online. */
-export const PRODUCTION_URL = 'https://film-race.vercel.app'
+export const PRODUCTION_URL = 'https://film.federicomatturro.it'
 
 const isLocal = (u: string) => /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/i.test(u)
 
